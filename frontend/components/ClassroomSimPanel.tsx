@@ -6,6 +6,14 @@ import type { ClassroomSimStatus } from "@/types/eeg";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import DataOriginBadge from "@/components/DataOriginBadge";
+
+const STATE_LABEL: Record<string, string> = {
+  idle: "Not started",
+  running: "Running",
+  paused: "Paused",
+  completed: "Finished",
+};
 
 interface Props {
   onStatusChange?: (status: ClassroomSimStatus) => void;
@@ -37,6 +45,14 @@ export default function ClassroomSimPanel({ onStatusChange, compact = false }: P
     const id = setInterval(fetchStatus, 1500);
     return () => clearInterval(id);
   }, [fetchStatus]);
+
+  // Keep the selector in step with the server: a sim started elsewhere (or
+  // before a reload) must not show "5 students" while 20 are streaming.
+  const serverCount =
+    simStatus && simStatus.state !== "idle" ? simStatus.configured_student_count : null;
+  useEffect(() => {
+    if (serverCount != null) setStudentCount(serverCount);
+  }, [serverCount]);
 
   const runAction = async (path: string, body?: unknown) => {
     setBusy(true);
@@ -76,7 +92,7 @@ export default function ClassroomSimPanel({ onStatusChange, compact = false }: P
         ENDPOINTS.SIM_SAVE,
         {}
       );
-      setSaveMsg(`Saved ${res.files.length} simulated session CSV(s) to Research Lab.`);
+      setSaveMsg(`Saved ${res.files.length} student session(s) to the Research Lab library.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Save failed");
     } finally {
@@ -91,59 +107,41 @@ export default function ClassroomSimPanel({ onStatusChange, compact = false }: P
       : state === "paused"
       ? "border-amber-500/40 bg-amber-500/10 text-amber-400"
       : "border-border text-muted-foreground";
+  const activeCount = state === "idle" ? 0 : simStatus?.participants.length ?? 0;
 
   return (
     <Card className="border-border/80 bg-card/60">
       <CardHeader className="pb-2 flex flex-row flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <CardTitle className="text-sm font-medium">
-            Simulated Classroom Engine
-          </CardTitle>
-          <Badge variant="outline" className={`font-mono text-[11px] ${stateColor}`}>
-            {state.toUpperCase()}
+          <CardTitle className="text-sm font-medium">Classroom Session</CardTitle>
+          <Badge variant="outline" className={`text-[11px] ${stateColor}`}>
+            {STATE_LABEL[state] ?? state}
           </Badge>
-          <Badge
-            variant="outline"
-            className="border-purple-500/40 bg-purple-500/10 text-purple-400 font-mono text-[11px]"
-          >
-            SYNTHETIC
-          </Badge>
+          <DataOriginBadge isSimulated />
         </div>
-        <div className="flex flex-wrap items-center gap-3 text-[11px] font-mono text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
           <span>
-            Active:{" "}
-            <strong className="text-foreground">
-              {state === "idle" ? 0 : simStatus?.participants.length ?? 0}
-            </strong>
+            Students active: <strong className="text-foreground tabular-nums">{activeCount}</strong>
           </span>
           <span>
-            Samples:{" "}
-            <strong className="text-foreground">
-              {(simStatus?.total_samples_generated ?? 0).toLocaleString()}
-            </strong>
+            Session time:{" "}
+            <strong className="text-foreground tabular-nums">{simStatus?.elapsed_sec ?? 0}s</strong>
           </span>
-          <span>
-            Elapsed:{" "}
-            <strong className="text-foreground">
-              {simStatus?.elapsed_sec ?? 0}s
-            </strong>
-          </span>
-          <span>250 Hz</span>
         </div>
       </CardHeader>
 
       <CardContent className="space-y-3">
-        <div className="flex flex-wrap items-end gap-3 text-xs font-mono">
+        <div className="flex flex-wrap items-end gap-3 text-xs">
           <label className="space-y-1">
             <span className="block text-[11px] text-muted-foreground">
-              Virtual Students
+              Students
             </span>
             <select
               value={studentCount}
               onChange={(e) => setStudentCount(Number(e.target.value))}
               className="rounded-md border border-border bg-background px-2.5 py-1.5 text-xs"
             >
-              {[5, 10, 20, 30].map((n) => (
+              {[...new Set([5, 10, 20, 30, studentCount])].sort((a, b) => a - b).map((n) => (
                 <option key={n} value={n}>
                   {n} students
                 </option>
@@ -168,23 +166,24 @@ export default function ClassroomSimPanel({ onStatusChange, compact = false }: P
           </label>
 
           {!compact && (
-            <label className="space-y-1">
-              <span className="block text-[11px] text-muted-foreground">
-                Seed
-              </span>
-              <input
-                type="number"
-                value={seed}
-                onChange={(e) => setSeed(Number(e.target.value))}
-                className="w-20 rounded-md border border-border bg-background px-2 py-1 text-xs"
-              />
-            </label>
+            <details className="text-[11px] text-muted-foreground">
+              <summary className="cursor-pointer select-none py-1.5">Advanced</summary>
+              <label className="flex items-center gap-2 pt-1">
+                Random seed
+                <input
+                  type="number"
+                  value={seed}
+                  onChange={(e) => setSeed(Number(e.target.value))}
+                  className="w-20 rounded-md border border-border bg-background px-2 py-1 font-mono text-xs"
+                />
+              </label>
+            </details>
           )}
 
           <div className="flex flex-wrap items-center gap-1.5">
             {state === "idle" || state === "completed" ? (
               <Button size="sm" onClick={handleStart} disabled={busy}>
-                Start Simulation
+                Start session
               </Button>
             ) : (
               <>
@@ -212,7 +211,7 @@ export default function ClassroomSimPanel({ onStatusChange, compact = false }: P
                   onClick={handleRestart}
                   disabled={busy}
                 >
-                  Restart ({studentCount})
+                  {studentCount === activeCount ? "Restart" : `Restart with ${studentCount}`}
                 </Button>
                 <Button
                   size="sm"
@@ -229,7 +228,7 @@ export default function ClassroomSimPanel({ onStatusChange, compact = false }: P
                     onClick={handleSaveAll}
                     disabled={busy}
                   >
-                    Save Snapshots
+                    Save to library
                   </Button>
                 )}
               </>
@@ -238,7 +237,7 @@ export default function ClassroomSimPanel({ onStatusChange, compact = false }: P
         </div>
 
         {error && <p className="text-xs text-destructive">{error}</p>}
-        {saveMsg && <p className="text-xs text-emerald-400 font-mono">{saveMsg}</p>}
+        {saveMsg && <p className="text-xs text-emerald-400">{saveMsg}</p>}
       </CardContent>
     </Card>
   );

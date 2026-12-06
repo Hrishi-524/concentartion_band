@@ -1,61 +1,1092 @@
 # NeuroBand: AI-Powered Wearable for Real-Time Brain Activity Monitoring
 
-> **Abstract** : NeuroBand is an AI-powered wearable headband designed to monitor and interpret human brain activity using electroencephalogram (EEG) signals. The system aims to provide a non-invasive and portable solution for real-time brain signal acquisition and analysis. By integrating EEG sensors with artificial intelligence techniques, NeuroBand captures raw brainwave data and processes it to identify cognitive states such as attention, relaxation, and mental workload.
+> *NeuroBand — Making the invisible mind, visible.*
 
-The proposed system consists of an EEG-based headband for signal collection, a processing module for noise filtering and feature extraction, and an AI model trained to classify brain activity patterns. The analyzed data is visualized through an interactive interface, enabling users to understand their cognitive state in real time. Such a system can be effectively used in applications related to education, mental health monitoring, focus enhancement, and human–computer interaction.
+NeuroBand is a wearable EEG platform that captures brain activity with a **BioAmp EXG Pill** and an **ESP32**, processes it in real time on a **FastAPI** backend, and presents it through a **Next.js** web dashboard for students, teachers and researchers.
 
-NeuroBand demonstrates how AI-driven wearable technology can transform traditional brain monitoring systems into accessible and intelligent solutions. Future enhancements may include cloud-based analytics, adaptive learning models, and integration with smart learning or healthcare platforms.
+It combines five tools in one product:
+
+| Tool | One-line purpose |
+|---|---|
+| **Live Monitoring** | Watch one participant's brainwaves, focus trend and signal quality in real time. |
+| **Research Lab** | Inspect, compare, replay, export and generate EEG datasets with full provenance. |
+| **Classroom** | Monitor up to 30 participants at once with class-level trends. |
+| **Student Insights** | Review personal session history and development progress. |
+| **Career Guidance** | Explore careers from your own interests and skills, with explained reasoning and a roadmap. |
 
 ---
 
 ## Table of Contents
 
-- [Features](#features)
-- [System Architecture](#system-architecture)
-- [Tech Stack](#tech-stack)
-- [Project Members](#project-members)
-- [Project Guides](#project-guides)
-- [Deployment Steps](#deployment-steps)
-- [Subject Details](#subject-details)
+1. [Abstract](#abstract)
+2. [Problem Statement](#problem-statement)
+3. [Objectives](#objectives)
+4. [Key Features](#key-features)
+5. [Complete Project Flowchart](#complete-project-flowchart)
+6. [System Architecture](#system-architecture)
+7. [Hardware](#hardware)
+8. [Firmware](#firmware)
+9. [Data Ingestion](#data-ingestion)
+10. [Signal Processing Pipeline](#signal-processing-pipeline)
+11. [Machine Learning](#machine-learning)
+12. [Real-Time Streaming](#real-time-streaming)
+13. [Practice Classroom Simulator](#practice-classroom-simulator)
+14. [Recording, Replay and the Research Library](#recording-replay-and-the-research-library)
+15. [Data Sources and Provenance](#data-sources-and-provenance)
+16. [Web Application](#web-application)
+17. [Career Guidance Module](#career-guidance-module)
+18. [User Workflows](#user-workflows)
+19. [Data Model](#data-model)
+20. [Backend API Reference](#backend-api-reference)
+21. [Backend Module Reference](#backend-module-reference)
+22. [Frontend Module Reference](#frontend-module-reference)
+23. [Project Structure](#project-structure)
+24. [Tech Stack](#tech-stack)
+25. [Installation and Running](#installation-and-running)
+26. [Demo Script](#demo-script)
+27. [Testing](#testing)
+28. [Configuration Reference](#configuration-reference)
+29. [Troubleshooting](#troubleshooting)
+30. [Ethics, Privacy and Responsible Use](#ethics-privacy-and-responsible-use)
+31. [Limitations](#limitations)
+32. [Future Scope](#future-scope)
+33. [Glossary](#glossary)
+34. [Project Members](#project-members)
+35. [Project Guides](#project-guides)
+36. [Subject Details](#subject-details)
 
 ---
 
-## Features
+## Abstract
 
-- 🧠 **Real-Time EEG Signal Acquisition** — Captures raw brainwave signals non-invasively via an EEG-equipped headband.
-- 🔉 **Noise Filtering & Signal Processing** — Applies bandpass filters and artifact removal to clean raw EEG data for reliable analysis.
-- 🤖 **AI-Based Cognitive State Classification** — A trained ML/DL model classifies brain activity into states such as focused, relaxed, or mentally overloaded.
-- 📊 **Interactive Visualization Dashboard** — Displays real-time brainwave data and classification outputs through an intuitive user interface.
-- 📡 **Portable & Wearable Design** — Lightweight headband form factor suitable for everyday use in educational and healthcare contexts.
-- 🔮 **Future-Ready Architecture** — Designed for extensibility with cloud analytics, adaptive models, and smart platform integration.
+NeuroBand is an AI-powered wearable platform designed for real-time brain activity monitoring using electroencephalography (EEG) technology. The system integrates a BioAmp EXG Pill with an ESP32 microcontroller to acquire electrical signals generated by brain activity and transmit them wirelessly to a centralized processing platform. The acquired EEG signals undergo preprocessing, noise reduction and signal analysis to extract characteristics associated with different frequency bands, including theta, alpha and beta activity. These processed observations are analysed and presented through an interactive web-based dashboard, enabling real-time visualization, session recording, historical analysis and simultaneous monitoring of multiple participants. The platform also incorporates research-oriented capabilities such as signal replay, recording analysis and synthetic EEG data generation to facilitate experimentation and further development.
+
+While the technical foundation of NeuroBand lies in artificial intelligence, embedded systems, signal processing and wearable technology, its broader purpose extends into the Humanities, particularly education, human behaviour and individual development. Human learning is a complex process influenced by cognitive responses, personal interests, learning environments and individual differences. Conventional educational approaches often rely on academic performance and periodic assessments, which may not fully represent the variations in students' learning experiences. NeuroBand explores how technology-assisted observations of brain activity can contribute an additional perspective to understanding these experiences.
+
+The platform focuses on two major applications. The first is **Teacher Dashboard and Classroom Monitoring**, which enables educators to observe real-time brain activity patterns and experimental focus trends across multiple students during learning activities. It provides individual session observations and classroom-level trends that can support educational research into student engagement and variations in responses to different learning environments. The second is **Career Guidance and Student Development**, a standalone application that aims to support students in exploring suitable academic and career pathways. By combining longitudinal observations across learning sessions with students' interests, academic preferences, self-reported strengths and skill assessments, the platform provides a foundation for personalized career exploration, identification of development areas and structured learning roadmaps.
+
+NeuroBand bridges the gap between technical innovation and human-centred applications by translating physiological signal acquisition and computational analysis into accessible tools for educators, researchers and students. It brings together wearable technology, artificial intelligence and educational research to explore how a deeper understanding of individual learning experiences can contribute to more personalized and evidence-informed educational practices.
+
+The project recognizes that EEG patterns are influenced by multiple physiological, psychological and environmental factors. Therefore, its derived indicators are treated as supplementary research observations rather than definitive measures of intelligence, attention, personality or career aptitude. NeuroBand is envisioned as a responsible research-support platform that connects engineering and human sciences while encouraging more inclusive, individualized and student-centred approaches to education and personal development.
+
+---
+
+## Problem Statement
+
+- Classroom assessment mostly measures **outcomes** (marks, tests), not the **learning experience** itself.
+- Teachers have few objective, real-time signals of how a class is responding to an activity.
+- Research-grade EEG equipment is expensive, bulky and hard to use outside a laboratory.
+- Students often choose academic and career paths without a structured way to reflect on their interests, strengths and skills.
+- Tools that do exist rarely explain their reasoning, and often over-claim what physiological data can say about a person.
+
+NeuroBand addresses these with a low-cost wearable, a real-time multi-participant platform, research tooling with honest provenance, and a transparent, student-driven career exploration tool.
+
+---
+
+## Objectives
+
+1. Build a low-cost, single-channel EEG wearable using the BioAmp EXG Pill and ESP32.
+2. Stream EEG reliably over Wi-Fi at **250 Hz** with gap detection, reboot detection and bounded buffering.
+3. Process signals in real time: filtering, artifact rejection, band-power features, ML classification and a smoothed focus trend.
+4. Monitor several participants simultaneously and present classroom-level trends to teachers.
+5. Provide research tools: recording library, analysis, replay, comparison and synthetic dataset generation with full provenance.
+6. Offer students a career-exploration tool built on their own interests and self-assessment, with transparent reasoning.
+7. Treat every EEG-derived indicator as a supplementary research observation, never as a measure of ability.
+
+---
+
+## Key Features
+
+| Area | What it does |
+|---|---|
+| 🧠 **Wearable acquisition** | BioAmp EXG Pill + ESP32 sample at 250 Hz (12-bit ADC) and send 25-sample batches (100 ms) to the backend over Wi-Fi. |
+| 🔉 **Signal processing** | DC removal, 1–40 Hz Butterworth band-pass, artifact rejection, FFT band powers (θ, α, β), ratios and an EMA-smoothed focus trend. |
+| 🤖 **AI classification** | A Random Forest classifier labels each clean window *focused* / *distracted* with a confidence value (experimental). |
+| 📡 **Live Monitoring** | Real-time brainwave plot, Focus Trend, Brainwave Activity, Signal Stability, session time, session history, technical details on demand. |
+| 👩‍🏫 **Classroom** | Monitor 1–30 participants at once: class focus, per-student cards, live classroom trend, saved sessions. |
+| 🎓 **Student Insights** | Session history, focus trend across sessions, plain-language observations, personal development progress. |
+| 🧭 **Career Guidance** | Student profile, 21-question skill self-assessment, 8 career domains with explained matches, step-by-step roadmaps. |
+| 🔬 **Research Lab** | Recording library, waveform & spectral inspection, comparison, controllable replay, derived & generated datasets, CSV export. |
+| 🏫 **Practice classroom** | Software simulation of up to 30 students for demos and testing without hardware, always labelled as practice data. |
+| 🏷️ **Provenance** | Every stream and file is classified as real, replay, derived or generated, end to end. |
+| 🛡️ **Robustness** | Validated payloads, NaN/∞ rejection, per-device isolation, bounded queues that drop the oldest data instead of blocking. |
+
+---
+
+## Complete Project Flowchart
+
+The full end-to-end flow of NeuroBand, from the electrode to every screen.
+
+```mermaid
+flowchart TB
+    %% ================= HARDWARE =================
+    subgraph HW["① Wearable hardware"]
+        direction TB
+        EL["Scalp electrodes<br/>+ reference"] --> AMP["BioAmp EXG Pill<br/>amplify + analog filter"]
+        AMP --> ADC["ESP32 ADC1_CH6 · GPIO34<br/>12-bit · 0–4095"]
+    end
+
+    %% ================= FIRMWARE =================
+    subgraph FW["② ESP32 firmware"]
+        direction TB
+        ADC --> TICK{"Every 4 ms<br/>sample tick"}
+        TICK -->|"deadline missed"| DISC["Close batch<br/>flag discontinuity"]
+        TICK -->|"on time"| BUF["Append to 25-sample batch"]
+        DISC --> BUF
+        BUF --> FULL{"Batch full?"}
+        FULL -->|"no"| TICK
+        FULL -->|"yes"| Q["FreeRTOS queue<br/>20 batches = 2 s"]
+        Q -->|"queue full"| DROP["Count dropped batch"]
+        Q --> TX["Wi-Fi task<br/>JSON + HTTP POST"]
+        TX -->|"Wi-Fi down"| RECON["Reconnect every 5 s"]
+        RECON --> TX
+    end
+
+    %% ================= BACKEND INGEST =================
+    subgraph IN["③ Backend ingestion · FastAPI"]
+        direction TB
+        TX -->|"POST /eeg"| VAL{"Pydantic validation<br/>250 Hz · 1–500 samples · finite"}
+        VAL -->|"invalid"| E422["HTTP 422"]
+        VAL -->|"valid"| REG["Device Stream Registry"]
+        REG --> SEQ{"Sequence check"}
+        SEQ -->|"seq ≤ 1 after higher<br/>or time went back"| RESET["Session reset<br/>device rebooted"]
+        SEQ -->|"seq jumped"| GAP["Count gap<br/>mark discontinuity"]
+        SEQ -->|"contiguous"| TS["Rebuild per-sample timestamps"]
+        RESET --> TS
+        GAP --> TS
+        TS --> DQ["Per-device queue<br/>10 s · drop oldest"]
+        TS --> RR{"Real device?"}
+        RR -->|"yes"| RAW["Raw Recorder<br/>CSV append"]
+        RR -->|"sim / replay"| SKIP["Not recorded"]
+    end
+
+    SIM["Practice Classroom Simulator<br/>1–30 seeded students<br/>25 samples / 100 ms"] -->|"push_batch · synthetic"| REG
+
+    %% ================= PROCESSING =================
+    subgraph PR["④ Processing · one worker per device"]
+        direction TB
+        DQ --> WIN["Sliding window<br/>2 s · step 0.25 s"]
+        WIN --> DC["DC removal"]
+        DC --> BP["Band-pass 1–40 Hz"]
+        BP --> ART{"Artifact?<br/>amp>200 · std>80 · std<0.5"}
+        ART -->|"yes"| AF["Artifact frame<br/>focus held"]
+        ART -->|"no"| FFT["Hanning + FFT<br/>θ 4–8 · α 8–13 · β 13–30"]
+        FFT --> SPC{"Spectral check<br/>low power · β>90%"}
+        SPC -->|"fail"| AF
+        SPC -->|"pass"| FEAT["Features<br/>relative powers · ratios · variance"]
+        FEAT --> ML["Random Forest<br/>focused / distracted"]
+        FEAT --> SC["Focus score<br/>β/(α+θ) → 0–1"]
+        SC --> EMA["EMA α=0.3<br/>Focus Trend"]
+        ML --> FR["Frame"]
+        EMA --> FR
+        AF --> FR
+    end
+
+    %% ================= STORAGE & RESEARCH =================
+    subgraph ST["⑤ Storage & research"]
+        direction TB
+        RAW --> LIB[("backend/recorder/<br/>CSV + .meta.json")]
+        SIM -->|"Save to library"| LIB
+        GEN["Generate synthetic"] --> LIB
+        DER["Derive from recording"] --> LIB
+        LIB --> LIST["List · analyze · download"]
+        LIB --> REP["Controllable replay<br/>pause · resume · restart · speed"]
+        REP --> WIN
+        FR --> LOG["Feature log<br/>real data only"]
+    end
+
+    %% ================= DELIVERY =================
+    subgraph UI["⑥ Web application · Next.js"]
+        direction TB
+        LM["Live Monitoring"]
+        CL["Classroom"]
+        RL["Research Lab"]
+        SI["Student Insights"]
+        CG["Career Guidance"]
+    end
+
+    FR -->|"WS /ws/eeg"| LM
+    FR -->|"WS /ws/class every 0.25 s"| CL
+    REP -->|"WS replay frames"| RL
+    LIST -->|"REST /api/recordings"| RL
+    LIST -->|"REST"| SI
+    LIST -->|"REST"| CL
+    GEN --- RL
+    DER --- RL
+
+    %% ================= CAREER =================
+    subgraph CAR["⑦ Career guidance · browser only"]
+        direction TB
+        PROF["Profile"] --> ASSESS["Self-assessment<br/>21 questions"]
+        ASSESS --> MATCH["Transparent scoring<br/>8 domains"]
+        MATCH --> RMAP["Roadmap + progress"]
+        LS[("localStorage")]
+        PROF <--> LS
+        RMAP <--> LS
+    end
+    CG --> PROF
+    RMAP -->|"progress card"| SI
+    FR -.->|"never used"| MATCH
+```
 
 ---
 
 ## System Architecture
 
+NeuroBand is organised in four layers.
+
+| Layer | Runs on | Responsibility |
+|---|---|---|
+| **Acquisition** | BioAmp EXG Pill + ESP32 | Pick up, amplify, digitise and batch the EEG signal. |
+| **Ingestion & processing** | FastAPI backend (Python) | Validate, queue, timestamp, process and score every device's stream. |
+| **Storage & research** | Backend file system | Record real sessions, manage datasets and provenance, replay and analyse. |
+| **Presentation** | Next.js web app (browser) | Dashboards for each role, plus the self-contained Career Guidance tool. |
+
+```mermaid
+flowchart LR
+    subgraph Wearable
+        E[Electrodes] --> B[BioAmp EXG Pill]
+        B --> M["ESP32<br/>250 Hz ADC"]
+    end
+    M -- "Wi-Fi · HTTP POST /eeg" --> R
+
+    subgraph Backend["FastAPI backend"]
+        R["Device Stream Registry"]
+        S["Practice Classroom"] --> R
+        R --> W["MultiUserManager<br/>per-device workers"]
+        W --> P["Focus Pipeline"]
+        R --> REC["Raw Recorder"]
+        REC --> LIB[("recorder/")]
+        LIB --> RL["Research API"]
+    end
+
+    P -- "WS /ws/eeg" --> LM[Live Monitoring]
+    P -- "WS /ws/class" --> CL[Classroom]
+    RL -- "REST /api" --> LAB[Research Lab]
+    RL -- REST --> SI[Student Insights]
+    CG["Career Guidance"] -.- SI
 ```
-┌─────────────────────┐
-│   EEG Headband       │  ← Electrode sensors pick up brainwave signals
-│  (Signal Capture)    │
-└────────┬────────────┘
-         │ Raw EEG Signal
-         ▼
-┌─────────────────────┐
-│  Signal Processing   │  ← Noise filtering, bandpass filter, feature extraction
-│     Module           │     (Alpha, Beta, Theta, Delta waves)
-└────────┬────────────┘
-         │ Cleaned Feature Vector
-         ▼
-┌─────────────────────┐
-│    AI / ML Model     │  ← Classifies cognitive state
-│  (Classification)    │     (Focused / Relaxed / Stressed / Neutral)
-└────────┬────────────┘
-         │ Predicted State
-         ▼
-┌─────────────────────┐
-│  Visualization UI    │  ← Dashboard displaying real-time state & EEG waveform
-│   (Dashboard)        │
-└─────────────────────┘
+
+**Concurrency model:** each device gets its own background worker thread running its own `FocusPipeline`, so a noisy or slow device never affects another. Results are fanned out to every subscribed WebSocket through bounded `asyncio` queues; a slow browser loses old frames instead of blocking the pipeline.
+
+---
+
+## Hardware
+
+### Components
+
+| Component | Purpose |
+|---|---|
+| **BioAmp EXG Pill** (Upside Down Labs) | Analog front-end: amplifies and filters the micro-volt biopotential from the electrodes. |
+| **ESP32 dev board** | Samples the BioAmp output on **GPIO34 (ADC1_CH6)** at 12-bit resolution, batches and transmits over Wi-Fi. ADC1 is used because ADC2 cannot be read while Wi-Fi is active. |
+| Electrodes + headband | Gel or dry electrodes held against the scalp/forehead, with a reference electrode. |
+| Power | USB power bank or battery; keep the wearer isolated from mains-powered equipment. |
+
+### Signal chain
+
+```mermaid
+flowchart LR
+    A["Brain activity<br/>µV range"] --> B["Electrodes"]
+    B --> C["BioAmp EXG Pill<br/>instrumentation amp<br/>+ band-pass"]
+    C --> D["Analog output<br/>centred ≈ mid-rail"]
+    D --> E["ESP32 GPIO34<br/>12-bit ADC · 11 dB atten."]
+    E --> F["Integer 0–4095<br/>idle ≈ 2048"]
+```
+
+### Legacy serial path
+
+`aurduino-sketch/aurduino-sketch.ino` prints `analogRead(A0)` over USB serial at 115200 baud every 4 ms, and `backend/recorder/record_eeg.py` records it to CSV (`COM6`, 300 s by default). The backend can also read serial directly through `SerialSource` (`/ws/eeg?mode=serial`).
+
+---
+
+## Firmware
+
+File: `esp-sketch/esp-sketch.ino`
+
+| Setting | Value | Meaning |
+|---|---|---|
+| `SAMPLE_RATE_HZ` | 250 | One sample every 4000 µs |
+| `ADC_RESOLUTION_BITS` | 12 | 0–4095 |
+| `EEG_ADC_ATTENUATION` | `ADC_11db` | Full input range; tune after measuring BioAmp swing |
+| `BATCH_SIZE` | 25 | 100 ms of data per HTTP POST |
+| `BATCH_QUEUE_LEN` | 20 | 2 s of buffering between sampling and networking |
+| `HTTP_TIMEOUT_MS` | 1500 | Per-request timeout |
+| `WIFI_RECONNECT_MS` | 5000 | Reconnect interval |
+| `BENCH_TEST_MODE` | 0 / 1 | 1 = on-chip synthetic waveform, sent as `source_type: "synthetic"` |
+
+### Firmware flow
+
+```mermaid
+flowchart TB
+    START([Boot]) --> SETUP["Configure ADC · connect Wi-Fi<br/>create batch queue"]
+    SETUP --> T1 & T2
+
+    subgraph T1["Sampling task"]
+        S1{"4 ms elapsed?"} -->|"no"| S1
+        S1 -->|"yes"| S2{"Late by more<br/>than 25 %?"}
+        S2 -->|"yes"| S3["Flush partial batch<br/>next batch: discontinuity = true"]
+        S2 -->|"no"| S4["analogRead GPIO34<br/>or bench waveform"]
+        S3 --> S4
+        S4 --> S5{"First sample<br/>of batch?"}
+        S5 -->|"yes"| S6["Stamp timestamp_ms = millis"]
+        S5 -->|"no"| S7
+        S6 --> S7["Store sample"]
+        S7 --> S8{"25 samples?"}
+        S8 -->|"no"| S1
+        S8 -->|"yes"| S9{"Queue space?"}
+        S9 -->|"yes"| S10["xQueueSend"]
+        S9 -->|"no"| S11["dropped_batches++"]
+        S10 --> S1
+        S11 --> S1
+    end
+
+    subgraph T2["Network task"]
+        N1["Wait for batch"] --> N2{"Wi-Fi connected?"}
+        N2 -->|"no"| N3["Reconnect"] --> N2
+        N2 -->|"yes"| N4["Build JSON<br/>device_id · sequence · samples"]
+        N4 --> N5["HTTP POST BACKEND_URL"]
+        N5 --> N6["sequence++ · print diagnostics"]
+        N6 --> N1
+    end
+```
+
+### Secrets
+
+Copy `esp-sketch/secrets.h.example` to `esp-sketch/secrets.h` (gitignored, never commit it):
+
+```c
+#define WIFI_SSID       "YOUR_WIFI_SSID"
+#define WIFI_PASSWORD   "YOUR_WIFI_PASSWORD"
+#define BACKEND_URL     "http://<your-PC-LAN-IP>:8000/eeg"
+#define DEVICE_ID       "neuroband_01"
+```
+
+---
+
+## Data Ingestion
+
+Every batch passes through validation, the registry, and (for real devices) the recorder.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant ESP as ESP32
+    participant API as FastAPI POST /eeg
+    participant REG as DeviceStreamRegistry
+    participant REC as RawSampleRecorder
+    participant MGR as MultiUserManager
+    participant WK as Device worker
+
+    ESP->>API: JSON batch (device_id, sequence, timestamp_ms, samples)
+    API->>API: Validate schema, sample rate, finite values
+    alt invalid
+        API-->>ESP: 422 with error details
+    else valid
+        API->>REG: push_batch()
+        REG->>REG: Detect reboot / sequence gap / discontinuity
+        REG->>REG: Reconstruct per-sample timestamps
+        REG->>REG: Enqueue (drop oldest if > 10 s)
+        API->>MGR: ensure_esp32_worker(device_id)
+        MGR-->>WK: start worker if new
+        API->>REC: record_batch() (real data only)
+        API-->>ESP: 200 {accepted, dropped, sequence_gap, queue_depth, ...}
+        WK->>REG: pop samples for processing
+    end
+```
+
+### Sequence and reboot handling
+
+```mermaid
+flowchart TB
+    A["New batch for device"] --> B{"Device known?"}
+    B -->|"no"| C["Register device<br/>classify source type"]
+    B -->|"yes"| D{"sequence ≤ 1 while last > 1<br/>OR timestamp went backwards?"}
+    C --> H
+    D -->|"yes"| E["Session reset<br/>session_resets++<br/>buffer cleared"]
+    D -->|"no"| F{"sequence > last + 1?"}
+    F -->|"yes"| G["sequence_gaps += missing<br/>discontinuity → buffer reset"]
+    F -->|"no"| H["Contiguous"]
+    E --> I["Timestamps = timestamp_ms + i / 250"]
+    G --> I
+    H --> I
+    I --> J{"Queue full?"}
+    J -->|"yes"| K["Drop oldest · count dropped"]
+    J -->|"no"| L["Enqueue"]
+    K --> L
+```
+
+A discontinuity resets the sliding window so that features are never computed across a gap.
+
+---
+
+## Signal Processing Pipeline
+
+Implemented in `backend/core/processor.py`, `backend/core/scorer.py` and `backend/core/pipeline.py`.
+
+```mermaid
+flowchart TB
+    IN["Samples from queue"] --> W["Sliding window buffer<br/>500 samples = 2 s"]
+    W --> R{"62 new samples<br/>≈ 0.25 s?"}
+    R -->|"no"| IN
+    R -->|"yes"| D["Remove DC offset"]
+    D --> F["Butterworth band-pass<br/>order 4 · 1–40 Hz · filtfilt"]
+    F --> A1{"peak > 200?"}
+    A1 -->|"yes"| X1["artifact: amplitude_spike<br/>blink · jaw clench"]
+    A1 -->|"no"| A2{"std > 80?"}
+    A2 -->|"yes"| X2["artifact: high_noise<br/>muscle · cable movement"]
+    A2 -->|"no"| A3{"std < 0.5?"}
+    A3 -->|"yes"| X3["artifact: flat_signal<br/>electrode disconnected"]
+    A3 -->|"no"| H["Hanning window → FFT"]
+    H --> P["Band power θ, α, β"]
+    P --> S1{"total < 1e-3?"}
+    S1 -->|"yes"| X4["artifact: low_power_signal"]
+    S1 -->|"no"| S2{"β > 90 % of total?"}
+    S2 -->|"yes"| X5["artifact: beta_dominance_noise"]
+    S2 -->|"no"| N["Relative powers<br/>ratio_focus = β/(α+θ)<br/>ratio_engage = α/θ<br/>variance · std"]
+    N --> ML["Random Forest → ml_state, ml_confidence"]
+    N --> SC["score = clamp(β/(α+θ), 0, 3) / 3"]
+    SC --> E["EMA: 0.3 × new + 0.7 × previous"]
+    E --> OUT["Frame → subscribers"]
+    ML --> OUT
+    X1 & X2 & X3 & X4 & X5 --> AO["Artifact frame<br/>trend not updated"] --> OUT
+```
+
+| Step | Detail |
+|---|---|
+| 1. Windowing | 2-second windows (`WINDOW_SIZE = 500`) advanced every 0.25 s (`STEP_SIZE = 62`). |
+| 2. DC removal | Subtract the window mean (the ADC idles around mid-scale ≈ 2048). |
+| 3. Band-pass filter | 4th-order Butterworth, **1–40 Hz**, zero-phase (`filtfilt`). Removes drift and mains-frequency noise. |
+| 4. Artifact rejection | Rejected if peak > 200 (`amplitude_spike`), std > 80 (`high_noise`) or std < 0.5 (`flat_signal`). |
+| 5. Spectrum | Hanning window → FFT → band power in **θ 4–8 Hz, α 8–13 Hz, β 13–30 Hz**. |
+| 6. Spectral checks | Rejected if total power < 1e-3 (`low_power_signal`) or β > 90 % of total (`beta_dominance_noise`). |
+| 7. Features | Relative powers, `ratio_focus = β/(α+θ)` and `ratio_engage = α/θ` (both clipped 0–5), variance, std. |
+| 8. Focus score | Heuristic `β/(α+θ)` clamped to 0–3 and scaled to 0–1. If `backend/models/focus_model.pkl` exists it replaces the heuristic automatically. |
+| 9. Smoothing | Exponential moving average (`ema_alpha = 0.3`) → the **Focus Trend**. |
+| 10. Classification | Random Forest → `ml_state` (*focused*/*distracted*) + `ml_confidence`. |
+
+### What users see
+
+| UI label | Derived from | Bands |
+|---|---|---|
+| **Focus Trend** | EMA focus score × 100 % | Low < 30 % · Moderate 30–60 % · High ≥ 60 % |
+| **Brainwave Activity** | Relative θ / α / β power | Bar chart |
+| **Signal Stability** | Artifact flag | Stable / Unstable (reason) |
+| **Technical details** | Raw score, std, variance, ratios, sequence, drops | Expandable panel |
+
+### Band meanings used in the UI
+
+| Band | Range | Commonly associated with (in the literature) |
+|---|---|---|
+| Theta (θ) | 4–8 Hz | Drowsiness, daydreaming, memory processes |
+| Alpha (α) | 8–13 Hz | Relaxed, calm wakefulness, eyes closed |
+| Beta (β) | 13–30 Hz | Active thinking, alertness, concentration |
+
+These associations are population-level tendencies, not reliable statements about an individual at a given moment.
+
+---
+
+## Machine Learning
+
+```mermaid
+flowchart LR
+    A["eeg_data_highfocus_beta.csv<br/>label 1"] --> C["Concatenate"]
+    B["eeg_data_relaxed_lowfocus.csv<br/>label 0"] --> C
+    C --> D["Window 500 · step 125"]
+    D --> E["Features per window<br/>θ · α · β · ratio_focus · ratio_engage · variance"]
+    E --> F["RandomForestClassifier"]
+    F --> G["joblib.dump → ml/model.pkl"]
+    G --> H["Loaded by processor.py at startup"]
+    H --> I["Live prediction per clean window"]
+```
+
+- **Script:** `backend/ml/train_model.py`
+- **Data:** two labelled recordings — focused (beta-heavy task) and relaxed (low-focus).
+- **Model:** scikit-learn `RandomForestClassifier`, saved with joblib.
+- **Retrain:** from `backend/`, run `python ml/train_model.py` (needs both CSVs in `backend/recorder/`).
+- **Optional regressor:** `core/scorer.py` loads `backend/models/focus_model.pkl` (features `theta, alpha, beta, ratio_focus, variance`) if present, otherwise uses the heuristic.
+
+> The classifier is trained on a very small, single-subject dataset. Its output is an experimental signal, not a validated measure of attention.
+
+---
+
+## Real-Time Streaming
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant UI as Browser (Live Monitoring)
+    participant WS as /ws/eeg?mode=esp32
+    participant MGR as MultiUserManager
+    participant WK as Device worker + pipeline
+
+    UI->>WS: Connect (device_id)
+    WS->>MGR: subscribe(device_id)
+    MGR-->>WS: bounded queue (100 frames)
+    loop every ~0.25 s
+        WK->>WK: Process window
+        WK->>MGR: broadcast(frame)
+        MGR->>WS: put (drop oldest if full)
+        WS-->>UI: JSON frame
+        UI->>UI: Update waveform, Focus Trend, Brainwave Activity
+    end
+    UI--xWS: Close tab / switch student
+    WS->>MGR: unsubscribe
+```
+
+```mermaid
+sequenceDiagram
+    participant T as Browser (Classroom)
+    participant C as /ws/class
+    participant M as MultiUserManager
+    T->>C: Connect
+    loop every 0.25 s
+        C->>M: run_all() latest snapshot per device
+        C->>C: Classroom note from class average
+        C-->>T: {type: class_update, students, insight}
+        T->>T: Student cards, class focus, Classroom Trends
+    end
+```
+
+Classroom note rules: average < 0.3 → *"Class attention is low. Consider a break."*, > 0.6 → *"Class is highly focused."*, otherwise *"Moderate engagement."*
+
+---
+
+## Practice Classroom Simulator
+
+File: `backend/core/classroom_sim.py`. Lets you demonstrate and test everything without hardware.
+
+- 1–30 virtual students, ids `neuroband_sim_01 … _30`, participants `sim_participant_01 …`.
+- Each student has a **deterministic profile** from the seed: δ (2 Hz), θ (6 Hz), α (10 Hz), β (20 Hz), γ (35 Hz) amplitudes, noise level, slow drift, and slow modulation of α and β so the focus trend changes over time.
+- Occasional synthetic spikes imitate blinks/motion so artifact handling is exercised.
+- Every 100 ms each student pushes 25 samples into the same registry as real devices, marked `source_type: "synthetic"`.
+- The last 120 s per student is kept in memory so it can be saved to the library.
+
+```mermaid
+stateDiagram-v2
+    [*] --> idle
+    idle --> running: start(student_count, duration, seed)
+    running --> paused: pause
+    paused --> running: resume
+    running --> completed: duration reached
+    running --> running: restart(new count) - old students removed
+    paused --> running: restart
+    running --> idle: stop - devices unregistered
+    paused --> idle: stop
+    completed --> running: start
+    completed --> idle: stop
+```
+
+The student-count selector in the UI always follows the server's configured count, so the displayed classroom size and the number of active streams cannot drift apart.
+
+---
+
+## Recording, Replay and the Research Library
+
+### Recording lifecycle
+
+```mermaid
+flowchart LR
+    A["First real batch<br/>from device"] --> B["Open eeg_data_{device}_{ts}.csv"]
+    B --> C["Append timestamp,value<br/>flush every batch"]
+    C --> D{"Finish & save<br/>or device reboot?"}
+    D -->|"no"| C
+    D -->|"yes"| E["Close file"]
+    E --> F["Appears in library<br/>kind = recorded"]
+```
+
+### Dataset generation
+
+```mermaid
+flowchart TB
+    subgraph G["Practice Session generator"]
+        G1["Duration 2–120 s<br/>θ, α, β amplitudes<br/>noise, drift"] --> G2["Sum of sinusoids<br/>+ Gaussian noise"]
+        G2 --> G3["eeg_generated_synth_{ts}.csv<br/>kind = generated_synthetic"]
+    end
+    subgraph D["Derived dataset"]
+        D1["Source recording"] --> D2["Segment start / duration"]
+        D2 --> D3["Band scaling θ α β"]
+        D3 --> D4["Amplitude scale"]
+        D4 --> D5["Gaussian noise"]
+        D5 --> D6["Baseline drift 0.15 Hz"]
+        D6 --> D7["Artifact spikes"]
+        D7 --> D8["eeg_synth_derived_{ts}.csv<br/>kind = derived_synthetic<br/>original untouched"]
+    end
+    G3 & D8 --> M[".meta.json provenance"]
+```
+
+### Replay control
+
+```mermaid
+stateDiagram-v2
+    [*] --> playing: connect /ws/eeg?mode=replay
+    playing --> paused: {"action":"pause"}
+    paused --> playing: {"action":"resume"}
+    playing --> playing: {"action":"speed","speed":0.25–8}
+    playing --> completed: end of file → playback_complete
+    completed --> playing: {"action":"restart"}
+    paused --> playing: {"action":"restart"}
+    playing --> [*]: socket closed
+```
+
+Replay runs the recording through the same `FocusPipeline` as live data, so research results match what the live dashboard would have shown. Replayed frames are tagged `is_replay: true` and are never re-recorded or logged as real.
+
+### Analysis output
+
+`GET /api/recordings/{file}` returns:
+- metadata (kind, sample count, sample rate, duration, provenance);
+- a downsampled waveform (≤ 1000 points);
+- per-window frames (focus EMA and raw, θ/α/β, ratios, variance, ML state, artifact flags);
+- a summary (total/clean/artifact windows, mean focus, mean θ/α/β, signal mean/std/min/max).
+
+---
+
+## Data Sources and Provenance
+
+```mermaid
+flowchart TB
+    A["Incoming stream or file"] --> B{"Where did it come from?"}
+    B -->|"ESP32 · source_type real"| R["REAL<br/>Live device"]
+    B -->|"USB serial"| R2["REAL<br/>Live device"]
+    B -->|"Saved file played back"| P["REPLAY"]
+    B -->|"Simulator / bench test"| S["GENERATED<br/>Practice session"]
+    B -->|"Practice Session generator"| S
+    B -->|"Transformed recording"| D["DERIVED dataset"]
+    R --> RR["Auto-recorded ✔<br/>feature log ✔"]
+    R2 --> RL["Live processing"]
+    P --> PX["Never recorded ✘<br/>never logged ✘"]
+    S --> SX["Saved only on request<br/>never logged ✘"]
+    D --> DX["Saved with link to original"]
+```
+
+| Source | `source_type` / `kind` | Shown as | Recorded to library? |
+|---|---|---|---|
+| ESP32 headband | `real` → `recorded` | Live device / Device recording | ✅ automatically |
+| USB serial | `serial` | Live device | — |
+| Replay of a saved file | `csv` / `replay` | Replay | ❌ |
+| Practice classroom / bench test | `synthetic` → `generated_synthetic` | Practice session | Only on *Save to library* |
+| Software-generated dataset | `generated_synthetic` | Practice session | ✅ |
+| Derived from a recording | `derived_synthetic` | Derived dataset | ✅ |
+
+**Storage format** (`backend/recorder/`):
+- `eeg_data_<device>_<unix_ts>.csv` — real recordings (`timestamp,value`).
+- `eeg_sim_<device>_<ts>.csv`, `eeg_generated_synth_<ts>.csv`, `eeg_synth_derived_<ts>.csv` — synthetic datasets.
+- `<name>.meta.json` — provenance: kind, classification, parameters, seed, source recording, applied transformations, creation time and a disclaimer. Files without metadata are treated as real recordings.
+
+In the UI, provenance appears as one small source label next to each title (tooltip gives the exact classification), with the full metadata in the Research Lab.
+
+---
+
+## Web Application
+
+Next.js (App Router) + Tailwind CSS + shadcn/ui + Recharts, dark scientific theme with light mode.
+
+```mermaid
+flowchart TB
+    SHELL["AppShell<br/>navigation · theme toggle"] --> P1 & P2 & P3 & P4 & P5
+
+    P1["/ Live Monitoring"] --> C1["SourceControl"]
+    P1 --> C2["ClassroomSimPanel"]
+    P1 --> C3["WaveformCanvas"]
+    P1 --> C4["FocusChart"]
+    P1 --> C5["BandPowerChart"]
+    P1 --> H1["useEEGStream → /ws/eeg"]
+
+    P2["/research Research Lab"] --> C3
+    P2 --> C4
+    P2 --> C5
+    P2 --> C6["DataOriginBadge"]
+    P2 --> R1["REST /api/recordings · derive · generate"]
+    P2 --> R2["Replay WebSocket"]
+
+    P3["/teacher Classroom"] --> C2
+    P3 --> C6
+    P3 --> H2["useClassStream → /ws/class"]
+
+    P4["/student Student Insights"] --> C3
+    P4 --> C6
+    P4 --> L1["lib/career progress"]
+
+    P5["/career-guidance"] --> L2["lib/career.ts<br/>data · scoring · storage"]
+
+    H1 & H2 & R1 --> API["lib/api.ts<br/>single backend URL · readable errors"]
+```
+
+| Page | Route | For | Highlights |
+|---|---|---|---|
+| **Live Monitoring** | `/` | Everyone | Choose *Practice Classroom* or *NeuroBand Device*, pick a student, live brainwaves, Focus Trend, Brainwave Activity, Signal Stability, *Finish & save* recording, session history, technical details. |
+| **Research Lab** | `/research` | Researchers | Library with source labels, inspect & compare, provenance, CSV download, replay (0.5–4×), derived datasets, Practice Session generator, refresh/retry. |
+| **Classroom** | `/teacher` | Teachers | Start/pause/restart/stop a session (5–30 students), class focus, student cards, details, Classroom Trends, saved sessions. |
+| **Student Insights** | `/student` | Students | Focus trend across sessions, session summaries, observations, *My development* progress. |
+| **Career Guidance** | `/career-guidance` | Students | Profile → self-assessment → explore careers → roadmap. |
+
+**UX principles:** plain language for teachers and students; technical terms only in the Research Lab and *Technical details* panels; one source label instead of repeated disclaimers; meaningful loading, empty and error states with retry.
+
+---
+
+## Career Guidance Module
+
+A standalone, four-step tool in `frontend/app/career-guidance/` with content and logic in `frontend/lib/career.ts`.
+
+```mermaid
+flowchart LR
+    S1["1 · My profile<br/>interests · subjects · strengths<br/>skills · activities · preferences<br/>aspirations"] --> S2["2 · Skill self-assessment<br/>21 statements · 7 skills"]
+    S2 --> S3["3 · Explore careers<br/>8 domains ranked<br/>with reasons"]
+    S3 --> S4["4 · My roadmap<br/>4 milestones<br/>checkbox progress"]
+    S4 --> SI["Student Insights<br/>My development card"]
+    S3 -->|"change area"| S4
+```
+
+### 1. Profile
+Areas of interest, preferred subjects, self-reported strengths, existing skills, preferred activities, academic preferences and free-text career aspirations.
+
+### 2. Skill self-assessment
+21 statements (3 per skill) across **analytical thinking, problem-solving, creativity, communication, technical aptitude, research orientation and practical learning**, answered on a 5-point scale from *Not like me* to *Very much like me*.
+
+Score per skill = **(mean answer − 1) / 4 × 100**, over answered questions only. Unanswered skills show *not answered*, never a made-up value.
+
+### 3. Career domains
+
+| Domain | Example pathways |
+|---|---|
+| Software Engineering | Software / web / backend developer, QA engineer |
+| Data Science | Data analyst, data scientist, BI analyst, statistician |
+| Artificial Intelligence | ML engineer, AI researcher, CV/NLP engineer |
+| Electronics & Embedded Systems | Embedded engineer, hardware designer, IoT, VLSI |
+| Healthcare & Biomedical Engineering | Biomedical engineer, doctor/allied health, device designer |
+| Research & Academia | Research scientist, professor, industry R&D |
+| Design & Creative Technology | UX/UI, product designer, game/animation artist |
+| Business & Entrepreneurship | Founder, product/business manager, consultant |
+
+Each domain shows: *why it may suit you*, relevant skills, typical qualifications (Indian education context), learning resources, project ideas and career pathways.
+
+### Transparent scoring
+
+```mermaid
+flowchart TB
+    A["Student inputs"] --> B["For each career domain"]
+    B --> C{"Each profile choice<br/>in domain's tag list?"}
+    C -->|"interest"| C1["+3"]
+    C -->|"subject or activity"| C2["+2"]
+    C -->|"strength · skill · preference"| C3["+1"]
+    B --> D{"Related skill<br/>assessed?"}
+    D -->|"yes"| D1["+ score ÷ 100 × 3"]
+    C1 & C2 & C3 & D1 --> E["Reason line per point"]
+    E --> F["Sum = alignment points"]
+    F --> G{"Any points?"}
+    G -->|"no"| H["Not recommended<br/>still browsable"]
+    G -->|"yes"| I["Ranked · top 3 marked"]
+    X["EEG data"] -. "excluded by design" .-> B
+```
+
+| Input | Points per match |
+|---|---|
+| Area of interest | +3 |
+| Preferred subject | +2 |
+| Preferred activity | +2 |
+| Strength / skill / academic preference | +1 |
+| Related self-assessment skill | up to +3 (score ÷ 100 × 3) |
+| Career aspirations text | not scored |
+
+### 4. Roadmap
+Four milestones — **Foundation → Build → Apply → Advance** — of skills, courses, projects and activities, with checkboxes, a progress bar and completion marks. Progress also appears in Student Insights.
+
+### Why EEG is not used
+Focus scores and band ratios describe a moment in time and cannot measure intelligence, personality or career aptitude. Career data is kept completely separate from EEG data and is stored **only in the student's browser** (`localStorage`, key `neuroband.career.v1`), never on the server. *Clear my data* removes it.
+
+---
+
+## User Workflows
+
+### Teacher
+
+```mermaid
+flowchart LR
+    A["Open Classroom"] --> B{"Headbands available?"}
+    B -->|"yes"| C["Students switch on<br/>NeuroBand devices"]
+    B -->|"no"| D["Choose class size<br/>Start session"]
+    C & D --> E["Watch class focus<br/>& Classroom Trends"]
+    E --> F["Open a student<br/>for details"]
+    F --> G["Watch live"]
+    E --> H["Save to library"]
+    H --> I["Review in Research Lab"]
+```
+
+### Student
+
+```mermaid
+flowchart LR
+    A["Student Insights"] --> B["Review past sessions"]
+    A --> C["My development"]
+    C --> D["Career Guidance"]
+    D --> E["Build profile"]
+    E --> F["Self-assessment"]
+    F --> G["Explore careers<br/>read the reasons"]
+    G --> H["Pick a roadmap"]
+    H --> I["Tick off milestones"]
+    I --> C
+```
+
+### Researcher
+
+```mermaid
+flowchart LR
+    A["Research Lab"] --> B["Select recording"]
+    B --> C["Inspect waveform<br/>& features"]
+    C --> D["Compare with<br/>another session"]
+    B --> E["Replay through<br/>pipeline"]
+    B --> F["Derive dataset"]
+    A --> G["Generate<br/>practice dataset"]
+    F & G --> H["Library + provenance"]
+    B --> I["Download CSV"]
+```
+
+---
+
+## Data Model
+
+```mermaid
+erDiagram
+    DEVICE ||--o{ BATCH : sends
+    DEVICE ||--o{ RECORDING : "produces (real only)"
+    DEVICE ||--o{ FRAME : "processed into"
+    RECORDING ||--|| METADATA : "described by"
+    RECORDING ||--o{ DERIVED_DATASET : "source of"
+    SIM_SESSION ||--|{ SIM_STUDENT : contains
+    SIM_STUDENT ||--o{ RECORDING : "saved as"
+    CAREER_STATE ||--|| PROFILE : has
+    CAREER_STATE ||--o{ ANSWER : has
+    CAREER_STATE ||--o{ ROADMAP_PROGRESS : tracks
+
+    DEVICE {
+        string device_id
+        string source_type
+        bool is_simulated
+        bool is_replay
+        int sequence_gaps
+        int dropped_samples
+        int session_resets
+    }
+    BATCH {
+        int sequence
+        float timestamp_ms
+        int sample_rate
+        list samples
+        bool discontinuity
+    }
+    FRAME {
+        float focus_score
+        float focus_score_raw
+        float theta
+        float alpha
+        float beta
+        float ratio_focus
+        float ratio_engage
+        bool artifact
+        string ml_state
+    }
+    RECORDING {
+        string filename
+        string kind
+        int sample_count
+        float duration_sec
+    }
+    METADATA {
+        string kind
+        string classification
+        string original_recording
+        json parameters
+        string created_at
+    }
+    CAREER_STATE {
+        string storage "browser localStorage"
+        string selectedDomain
+    }
+```
+
+### Live frame fields
+
+| Field | Type | Meaning |
+|---|---|---|
+| `timestamp` | float | Time of the window end |
+| `focus_score` | 0–1 | EMA-smoothed focus (Focus Trend) |
+| `focus_score_raw` | 0–1 | Unsmoothed score for this window |
+| `theta`, `alpha`, `beta` | 0–1 | Relative band power |
+| `theta_raw`, `alpha_raw`, `beta_raw` | float | Absolute band power (charts) |
+| `ratio_focus` | 0–5 | β/(α+θ) |
+| `ratio_engage` | 0–5 | α/θ |
+| `variance`, `signal_std` | float | Signal spread after filtering |
+| `artifact`, `artifact_reason` | bool, string | Window rejected and why |
+| `ml_state`, `ml_confidence` | string, 0–1 | Classifier output |
+| `device_id`, `sequence` | string, int | Origin and order |
+| `source_type`, `is_simulated`, `is_replay` | string, bool | Provenance |
+| `waveform` | list | Recent raw samples for plotting |
+| `playback_speed`, `recording` | float, string | Replay only |
+
+---
+
+## Backend API Reference
+
+Base URL: `http://localhost:8000`
+
+### Ingestion
+
+| Method | Path | Description |
+|---|---|---|
+| `POST` | `/eeg` | Batched samples from a device (or legacy single-value payload). |
+| `GET` | `/devices` | Registered devices with queue, drop and sequence-gap statistics. |
+| `GET` | `/recordings` | Recordings currently being written. |
+| `POST` | `/recordings/{device_id}/stop` | Finish and close a device's recording file. |
+
+```json
+{
+  "device_id": "neuroband_01",
+  "sequence": 42,
+  "sample_rate": 250,
+  "timestamp_ms": 123456,
+  "samples": [2048, 2051, 2045],
+  "source_type": "real",
+  "discontinuity": false
+}
+```
+
+Validation: `device_id` 1–64 non-blank chars, integer `sequence ≥ 0`, `sample_rate` must equal 250, 1–500 samples, finite numbers only, `source_type ∈ {real, synthetic, csv, replay, serial}`. Legacy payload `{"value": 2048, "device_id": "...", "source_type": "real"}` is still accepted.
+
+Response:
+
+```json
+{
+  "status": "ok", "device_id": "neuroband_01", "accepted": 25, "dropped": 0,
+  "total_dropped": 0, "sequence_gap": 0, "discontinuity": false,
+  "queue_depth": 25, "is_simulated": false, "is_replay": false
+}
+```
+
+### Streaming (WebSocket)
+
+| Path | Description |
+|---|---|
+| `/ws/eeg?mode=esp32&device_id=<id>` | Live processed frames for one device (real or practice). |
+| `/ws/eeg?mode=replay&recording=<file>&speed=1.0` | Replay a saved recording with control messages. |
+| `/ws/eeg?mode=serial` | Process a USB-serial device. |
+| `/ws/class` | All active participants + classroom note every 0.25 s. |
+
+Replay control messages: `{"action":"pause"}`, `{"action":"resume"}`, `{"action":"restart"}`, `{"action":"speed","speed":2}` (0.25–8). End of file sends `{"type":"playback_complete"}`.
+
+### Research library
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/api/recordings` | List datasets with kind, participant, duration, samples, provenance. |
+| `GET` | `/api/recordings/{file}` | Analysis: waveform, per-window features, summary. |
+| `GET` | `/api/recordings/{file}/download` | Download the CSV. |
+| `POST` | `/api/recordings/{file}/derive` | Create a derived dataset (original untouched). |
+| `POST` | `/api/synthetic/generate` | Generate a software-synthetic dataset. |
+
+Derive parameters: `amplitude_scale`, `theta_scale`, `alpha_scale`, `beta_scale`, `gaussian_noise_std`, `baseline_drift_amp`, `artifact_spikes`, `artifact_amp`, `start_sec`, `duration_sec`, `seed`.
+Generate parameters: `duration_sec` (2–120), `theta_amp`, `alpha_amp`, `beta_amp`, `noise_std`, `drift_amp`, `dc_offset`, `seed`, `save`.
+File names are validated against path traversal (must be a plain `*.csv` name inside `recorder/`).
+
+### Practice classroom
+
+| Method | Path | Body / description |
+|---|---|---|
+| `GET` | `/api/sim/classroom` | State, configured & active count, elapsed time, participants. |
+| `POST` | `/api/sim/classroom/start` | `{"student_count": 1–30, "duration_sec": null, "seed": 42}` |
+| `POST` | `/api/sim/classroom/pause` | Pause all students. |
+| `POST` | `/api/sim/classroom/resume` | Resume. |
+| `POST` | `/api/sim/classroom/stop` | Stop and unregister all virtual devices. |
+| `POST` | `/api/sim/classroom/restart` | Restart, optionally with a new count (old students cleaned up). |
+| `POST` | `/api/sim/classroom/save` | Save one (`device_id`) or all students' last ≤ 120 s to the library. |
+
+---
+
+## Backend Module Reference
+
+| Module | Key items | Role |
+|---|---|---|
+| `api/main.py` | REST + WebSocket routes, CORS, replay handler, `get_class_insights` | HTTP/WS entry point |
+| `api/schemas.py` | `EEGBatchPayload`, `LegacyEEGSamplePayload`, `EEGIngestResponse`, `EEGFrame` | Validation & response models |
+| `core/registry.py` | `DeviceStreamRegistry`, `DeviceStreamState`, `QueuedSample` | Per-device queues, gaps, resets, timestamps, stats |
+| `core/multi_manager.py` | `MultiUserManager`, `_DeviceWorker` | One worker per device, snapshots, WS fan-out |
+| `core/pipeline.py` | `FocusPipeline` | Window → process → score → EMA → metadata |
+| `core/processor.py` | `remove_dc`, `bandpass_filter`, `check_artifact`, `extract_features`, `process_window` | DSP + ML |
+| `core/scorer.py` | `compute_focus_score` | Heuristic / optional ML regressor |
+| `core/buffer.py` | `SlidingWindowBuffer` | Fixed-size window with step logic |
+| `core/source.py` | `StreamSource`, `ESP32Source`, `SerialSource`, `CSVReplaySource` | Input abstractions |
+| `core/classroom_sim.py` | `SimulatedClassroomEngine`, `ParticipantProfile` | Practice classroom |
+| `core/raw_recorder.py` | `RawSampleRecorder` | Real-only CSV recording |
+| `core/research.py` | `list_recordings`, `analyze_recording`, `derive_synthetic_recording`, `generate_synthetic_eeg` | Research library |
+| `core/logger.py` | `FeatureLogger` | Clean-window feature log for ML datasets (real data only) |
+| `ml/train_model.py` | Feature extraction + Random Forest | Model training |
+| `recorder/record_eeg.py`, `process_eeg.py` | Serial recorder, offline plots | Legacy tooling |
+
+---
+
+## Frontend Module Reference
+
+| Path | Role |
+|---|---|
+| `app/layout.tsx` | Root layout, fonts, theme provider, AppShell |
+| `app/page.tsx` | Live Monitoring |
+| `app/research/page.tsx` | Research Lab |
+| `app/teacher/page.tsx` | Classroom |
+| `app/student/page.tsx` | Student Insights |
+| `app/career-guidance/page.tsx` | Career Guidance (4 steps) |
+| `components/AppShell.tsx` | Header, navigation, theme toggle |
+| `components/ClassroomSimPanel.tsx` | Classroom session controls, synced with the server |
+| `components/SourceControl.tsx` | Practice Classroom / NeuroBand Device switch |
+| `components/DataOriginBadge.tsx` | Small source label with provenance tooltip |
+| `components/WaveformCanvas.tsx` | Fast canvas waveform plot |
+| `components/FocusChart.tsx` | Focus Trend line chart |
+| `components/BandPowerChart.tsx` | Brainwave Activity bar chart |
+| `components/ui/*` | shadcn/ui primitives (Button, Card, Badge, Progress) |
+| `hooks/useEEGStream.ts` | `/ws/eeg` connection, frames, waveform, session time |
+| `hooks/useClassStream.ts` | `/ws/class` connection, students, class history |
+| `lib/api.ts` | Single backend URL, `getJSON`/`postJSON` with readable errors, endpoint constants |
+| `lib/career.ts` | Career data, assessment scoring, matching, local storage |
+| `lib/career.test.ts` | Node tests for scoring and data integrity |
+| `types/eeg.ts` | Shared TypeScript types |
+
+---
+
+## Project Structure
+
+```
+concentartion_band/
+├── README.md
+├── aurduino-sketch/              # Legacy Arduino serial sketch (A0 → USB serial)
+├── esp-sketch/
+│   ├── esp-sketch.ino            # ESP32 firmware (250 Hz, batching, Wi-Fi POST)
+│   └── secrets.h.example         # Wi-Fi + backend template (copy to secrets.h)
+├── backend/
+│   ├── api/
+│   │   ├── main.py               # FastAPI app: REST + WebSocket endpoints
+│   │   └── schemas.py            # Pydantic models
+│   ├── core/
+│   │   ├── registry.py           # Device queues, gaps, resets
+│   │   ├── multi_manager.py      # Per-device workers, fan-out
+│   │   ├── pipeline.py           # Window → features → score → EMA
+│   │   ├── processor.py          # Filtering, artifacts, FFT, ML
+│   │   ├── scorer.py             # Focus score
+│   │   ├── buffer.py             # Sliding window
+│   │   ├── source.py             # ESP32 / serial / CSV sources
+│   │   ├── classroom_sim.py      # Practice classroom
+│   │   ├── raw_recorder.py       # Real-only recorder
+│   │   ├── research.py           # Library, analysis, datasets
+│   │   └── logger.py             # Feature log
+│   ├── ml/                       # train_model.py, model.pkl
+│   ├── recorder/                 # CSV + .meta.json datasets, legacy scripts, plots
+│   ├── test/                     # pytest suite
+│   ├── config.py                 # Constants
+│   ├── requirements.txt
+│   └── run.py                    # Dev server
+└── frontend/
+    ├── app/                      # Pages (App Router)
+    ├── components/               # UI components
+    ├── hooks/                    # WebSocket hooks
+    ├── lib/                      # API config, career logic
+    ├── types/                    # TypeScript types
+    └── package.json
 ```
 
 ---
@@ -64,17 +1095,219 @@ NeuroBand demonstrates how AI-driven wearable technology can transform tradition
 
 | Layer | Technology |
 |---|---|
-| Signal Acquisition | EEG Sensors / Electrodes |
-| Microcontroller | Arduino / Raspberry Pi / ESP32 |
-| Signal Processing | Python, NumPy, SciPy, MNE-Python |
-| AI / ML Model | Scikit-learn / TensorFlow / PyTorch |
-| Visualization | Matplotlib / Plotly / Streamlit / Custom Web UI |
-| Communication | Bluetooth / Serial / Wi-Fi |
-| Backend (optional) | Flask / FastAPI |
+| Sensor front-end | BioAmp EXG Pill |
+| Microcontroller | ESP32 (Arduino core, FreeRTOS), Wi-Fi HTTP |
+| Backend | Python 3.11, FastAPI, Uvicorn, WebSockets, Pydantic |
+| Signal processing | NumPy, SciPy (Butterworth filter, FFT) |
+| Machine learning | scikit-learn (Random Forest), joblib, pandas |
+| Visualisation (offline) | Matplotlib, Seaborn |
+| Frontend | Next.js 16, React 19, TypeScript, Tailwind CSS 4, shadcn/ui, Recharts, Tabler Icons, next-themes |
+| Testing | pytest + FastAPI TestClient; Node test runner; TypeScript compiler |
 
 ---
 
-### Project Members
+## Installation and Running
+
+### Prerequisites
+- Python 3.10+ and Node.js 20+
+- Arduino IDE or PlatformIO with ESP32 board support (for hardware)
+- PC and ESP32 on the same Wi-Fi network
+
+### 1. Clone
+```bash
+git clone https://github.com/Hrishi-524/concentartion_band.git
+cd concentartion_band
+```
+
+### 2. Backend
+```bash
+cd backend
+python -m venv .venv
+# Windows
+.venv\Scripts\activate
+# macOS / Linux
+source .venv/bin/activate
+
+pip install -r requirements.txt
+python run.py            # http://localhost:8000 (listens on 0.0.0.0 so the ESP32 can reach it)
+```
+Run from inside `backend/` — the ML model path is relative to that folder.
+
+### 3. Frontend
+```bash
+cd frontend
+npm install
+npm run dev              # http://localhost:3000
+```
+If the backend runs on another machine, create `frontend/.env.local`:
+```
+NEXT_PUBLIC_BACKEND_URL=http://<backend-ip>:8000
+```
+and add the frontend's origin to `allow_origins` in `backend/api/main.py`.
+
+### 4. Hardware (optional)
+1. Wire the BioAmp EXG Pill output → ESP32 **GPIO34**, with power and ground as per the BioAmp guide.
+2. Copy `esp-sketch/secrets.h.example` → `secrets.h`; fill in Wi-Fi, your PC's LAN IP and a device id.
+3. Flash `esp-sketch/esp-sketch.ino` (ESP32 Dev Module).
+4. Open the Serial Monitor at 115200 baud to see diagnostics.
+5. In **Live Monitoring**, choose **NeuroBand Device**. The stream appears as soon as batches arrive, and recording starts automatically.
+
+### 5. No hardware? Use the practice classroom
+Open **Classroom** or **Live Monitoring**, choose a student count and press **Start session**. Press **Save to library** to make sessions available in Research Lab and Student Insights.
+
+---
+
+## Demo Script
+
+A suggested 8-minute walkthrough for evaluations and presentations.
+
+| # | Screen | Action | Point to make |
+|---|---|---|---|
+| 1 | Classroom | Start a 20-student session | Multi-participant, real-time platform. |
+| 2 | Classroom | Show class focus, student cards, Classroom Trends | Teachers see the class at a glance without raw numbers. |
+| 3 | Classroom | Open one student → *Watch live* | Drill-down from class to individual. |
+| 4 | Live Monitoring | Show brainwaves, Focus Trend, Brainwave Activity, Signal Stability | The processing pipeline in action. |
+| 5 | Live Monitoring | Open *Technical details* | Raw metrics are still available for experts. |
+| 6 | Live Monitoring | Switch to **NeuroBand Device** with the headband on | Real hardware path; recording starts automatically. |
+| 7 | Classroom | *Save to library* | Sessions become research data with provenance. |
+| 8 | Research Lab | Inspect, compare, replay at 2× | Research tooling and reproducibility. |
+| 9 | Research Lab | Generate a practice dataset / derive one | Synthetic data, clearly labelled. |
+| 10 | Student Insights | Session history and observations | Longitudinal view for students. |
+| 11 | Career Guidance | Fill a profile, answer a few questions, open a match | Explained recommendations, no EEG used. |
+| 12 | Career Guidance | Pick a roadmap, tick a step | Personal development tracking. |
+
+---
+
+## Testing
+
+```bash
+# Backend (from backend/)
+pip install pytest httpx
+python -m pytest test/
+
+# Frontend
+cd frontend
+node --test lib/career.test.ts   # career scoring & data integrity
+npm run typecheck
+npm run build
+```
+
+| Area | Covered by tests |
+|---|---|
+| Ingestion | Valid batches, timestamp reconstruction, legacy payloads, invalid payloads, NaN/∞ rejection |
+| Isolation | Separate queues and pipelines per device |
+| Continuity | Sequence gaps, reboot detection, explicit discontinuity, buffer resets |
+| Backpressure | Queue overflow drops oldest and counts drops |
+| Sources | CSV replay and serial compatibility |
+| Streaming | Multiple WebSocket subscribers on `/ws/eeg` and `/ws/class` |
+| Provenance | Synthetic never logged as real; replay vs. synthetic distinction; real-only recording |
+| Research | List, analyze, derive, generate, controllable replay |
+| Library | Unpatched `/api/recordings` returns 200 with CORS; generated, simulated and real recordings all listed with correct kind |
+| Practice classroom | Start, pause, resume, save, resize without orphaned students, stop |
+| Career | No input → no recommendation; scoring formula; every point explained; data integrity |
+
+---
+
+## Configuration Reference
+
+`backend/config.py`
+
+| Setting | Value | Meaning |
+|---|---|---|
+| `FS` | 250 | Sample rate (Hz) |
+| `WINDOW_SIZE` | 500 | 2 s analysis window |
+| `STEP_SIZE` | 62 | ≈ 0.25 s window step |
+| `BANDS` | θ 4–8, α 8–13, β 13–30 Hz | Frequency bands |
+| `ARTIFACT_AMP_THRESHOLD` | 200 | Max amplitude after DC removal |
+| `ARTIFACT_STD_MAX` / `MIN` | 80 / 0.5 | Noise / flat-line limits |
+| `MAX_BATCH_SIZE` | 500 | Max samples per POST |
+| `DEVICE_QUEUE_MAXSIZE` | 2500 | 10 s per-device buffer (oldest dropped first) |
+| `SUBSCRIBER_QUEUE_MAXSIZE` | 100 | Per-WebSocket frame buffer |
+| `SERIAL_PORT` / `BAUD_RATE` | COM6 / 115200 | Legacy serial input |
+
+Frontend: `NEXT_PUBLIC_BACKEND_URL` (default `http://localhost:8000`). WebSocket URLs are derived from it (`http` → `ws`, `https` → `wss`).
+
+---
+
+## Troubleshooting
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| "Cannot reach the NeuroBand backend" | Backend not running or wrong URL | Start `python run.py`; check `NEXT_PUBLIC_BACKEND_URL`. |
+| Request blocked by CORS | Frontend served from an origin not in `allow_origins` | Use `http://localhost:3000` or add your origin in `api/main.py`. |
+| `FileNotFoundError: ml/model.pkl` | Backend started outside `backend/` | `cd backend` before `python run.py`. |
+| Device never appears | ESP32 can't reach the PC | Same Wi-Fi; use the PC's LAN IP in `BACKEND_URL`; allow port 8000 in the firewall. |
+| Constant `flat_signal` | Electrode off or BioAmp not powered | Check electrode contact, wiring and power. |
+| Constant `amplitude_spike` / `high_noise` | Movement, blinking, loose cable, mains noise | Sit still, secure cables, use battery power. |
+| Many sequence gaps | Weak Wi-Fi | Move closer to the router; check Serial Monitor diagnostics. |
+| Recording library empty | No CSVs in `backend/recorder/` | Record with a device, save a classroom session or generate a dataset. |
+| Career data disappeared | Browser storage cleared or different browser | Career data is stored per browser by design. |
+
+---
+
+## Ethics, Privacy and Responsible Use
+
+- **Observations, not judgements.** EEG-derived indicators are supplementary research observations. They are not measures of intelligence, attention, personality, learning ability or career aptitude.
+- **No EEG in career guidance.** Recommendations come only from what the student enters, and every recommendation shows its reasoning.
+- **Transparent provenance.** Real, replayed, derived and generated data are always distinguishable; synthetic data is never stored or logged as real.
+- **Local career data.** Profiles, answers and roadmap progress stay in the student's browser.
+- **Consent.** Record real participants only with informed consent (and guardian consent for minors); store recordings securely and anonymise them before sharing.
+- **Not a medical device.** NeuroBand is a research and education prototype and must not be used for diagnosis.
+
+---
+
+## Limitations
+
+- Single-channel, low-cost hardware: EEG is easily affected by movement, blinking, electrode contact and electrical noise.
+- The focus score is a heuristic band-power ratio, and the classifier is trained on a very small dataset; neither is clinically validated.
+- The backend has no user authentication yet; run it only on a trusted local network.
+- Recordings are stored as plain CSV files on the backend machine.
+- Classroom Trends show the live session only; trends across past classroom sessions are future work.
+- Career content (courses, qualifications) is curated by hand and should be checked against official sources.
+
+---
+
+## Future Scope
+
+1. **Advanced AI-Based EEG Analysis:** Integration of advanced machine learning and deep learning techniques for improved EEG signal processing, feature extraction and identification of temporal brain activity patterns.
+2. **Enhanced Classroom Monitoring:** Development of more comprehensive teacher dashboards with longitudinal classroom trends, individual student activity summaries and comparative observations across different teaching and learning activities.
+3. **Personalized Career Guidance:** Expansion of the Career Guidance module through detailed student profiles, interest assessments, skill evaluations and academic preference analysis to provide personalized career exploration, development roadmaps and learning recommendations.
+4. **Longitudinal Student Development:** Monitoring observations across multiple learning sessions to explore changes in individual learning experiences, cognitive responses and engagement patterns over time.
+5. **Large-Scale Educational Research:** Extending the platform to support multiple classrooms and institutions, enabling researchers to conduct structured studies involving larger participant groups and diverse learning environments.
+6. **Hardware Enhancement:** Development of a more compact, portable and power-efficient wearable device with improved electrode integration, signal quality and wireless connectivity for practical research applications.
+7. **Research Validation and Collaboration:** Collaboration with neuroscientists, psychologists and educational researchers to validate EEG-derived observations and investigate their possible relationships with learning experiences and cognitive responses.
+8. **Data Privacy and Responsible AI:** Implementation of stronger data protection, anonymization, informed consent mechanisms and secure access controls to ensure responsible handling of sensitive physiological and student information.
+
+---
+
+## Glossary
+
+| Term | Meaning |
+|---|---|
+| **EEG** | Electroencephalography — recording the brain's electrical activity from the scalp. |
+| **BioAmp EXG Pill** | Small open-hardware biopotential amplifier for EEG/ECG/EMG/EOG. |
+| **ADC** | Analog-to-digital converter; the ESP32 turns voltage into a 0–4095 number. |
+| **Sample rate** | Samples per second; NeuroBand uses 250 Hz. |
+| **Batch** | Group of 25 samples (100 ms) sent in one HTTP request. |
+| **Sequence number** | Counter on each batch used to detect lost batches and device reboots. |
+| **Discontinuity** | A break in the sample stream; the analysis window is reset after one. |
+| **Window** | 2-second slice of signal analysed at once. |
+| **DC offset** | Constant baseline of the signal (≈ 2048 at idle), removed before analysis. |
+| **Band-pass filter** | Keeps only frequencies in a range (here 1–40 Hz). |
+| **FFT** | Fast Fourier Transform — converts a signal into its frequency content. |
+| **Band power** | Signal energy in a frequency band (θ, α, β). |
+| **Artifact** | Non-brain signal contamination (blinks, movement, loose electrodes). |
+| **EMA** | Exponential moving average — smooths the focus score over time. |
+| **Focus Trend** | The smoothed, experimental focus indicator shown in the UI. |
+| **Provenance** | Record of where a dataset came from and how it was made. |
+| **Practice session** | Software-generated data used for demos and testing, never biological EEG. |
+| **Derived dataset** | A new synthetic dataset created by transforming a recording. |
+| **Replay** | Feeding a saved recording back through the live processing pipeline. |
+| **WebSocket** | Persistent connection used to push live frames to the browser. |
+
+---
+
+## Project Members
 
 | # | Name | Role |
 |---|---|---|
@@ -85,7 +1318,7 @@ NeuroBand demonstrates how AI-driven wearable technology can transform tradition
 
 ---
 
-### Project Guides
+## Project Guides
 
 | # | Name | Role |
 |---|---|---|
@@ -93,67 +1326,7 @@ NeuroBand demonstrates how AI-driven wearable technology can transform tradition
 
 ---
 
-### Deployment Steps
-
-Please follow the steps below to run this project.
-
-**Prerequisites**
-- Python 3.8 or above
-- pip (Python package manager)
-- Compatible EEG hardware (or sample EEG dataset for simulation)
-
-**1. Clone the Repository**
-```bash
-git clone https://github.com/Hrishi-524/concentartion_band.git
-cd concentartion_band
-```
-
-**2. Create and Activate a Virtual Environment**
-```bash
-python -m venv venv
-# On Windows:
-venv\Scripts\activate
-# On macOS/Linux:
-source venv/bin/activate
-```
-
-**3. Install Required Dependencies**
-```bash
-pip install -r requirements.txt
-```
-
-**4. Connect the EEG Hardware** *(Skip if using sample data)*
-- Connect the EEG headband to your system via USB/Bluetooth.
-- Verify the correct COM port or device address is configured in `config.py`.
-
-**5. Run Signal Acquisition / Data Collection**
-```bash
-python acquire_signal.py
-```
-
-**6. Preprocess the EEG Data**
-```bash
-python preprocess.py
-```
-
-**7. Train the AI Model** *(Skip if using pre-trained weights)*
-```bash
-python train_model.py
-```
-
-**8. Launch the Real-Time Dashboard**
-```bash
-python app.py
-# or, if using Streamlit:
-streamlit run app.py
-```
-
-**9. Open the UI**  
-Navigate to `http://localhost:8501` (Streamlit) or `http://localhost:5000` (Flask) in your browser to view real-time brain activity monitoring.
-
----
-
-### Subject Details
+## Subject Details
 
 | Field | Details |
 |---|---|

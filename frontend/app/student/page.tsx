@@ -21,7 +21,14 @@ import DataOriginBadge from "@/components/DataOriginBadge";
 import WaveformCanvas from "@/components/WaveformCanvas";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import {
+  CAREER_DOMAINS,
+  type CareerState,
+  loadCareerState,
+  profileFilled,
+  roadmapProgress,
+} from "@/lib/career";
 
 export default function StudentInsightsPage() {
   const [recordings, setRecordings] = useState<RecordingSummary[]>([]);
@@ -30,9 +37,14 @@ export default function StudentInsightsPage() {
   const [simStatus, setSimStatus] = useState<ClassroomSimStatus | null>(null);
   const [savingSimId, setSavingSimId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [career, setCareer] = useState<CareerState | null>(null);
+
+  useEffect(() => setCareer(loadCareerState()), []);
 
   const loadData = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const [recRes, simRes] = await Promise.all([
         getJSON<{ recordings: RecordingSummary[] }>(ENDPOINTS.RECORDINGS),
@@ -60,8 +72,9 @@ export default function StudentInsightsPage() {
       setSelected((prev) =>
         prev ? loaded.find((a) => a.filename === prev.filename) ?? loaded[0] ?? null : loaded[0] ?? null
       );
-    } catch {
+    } catch (err) {
       setRecordings([]);
+      setLoadError(err instanceof Error ? err.message : "Could not load sessions");
     } finally {
       setLoading(false);
     }
@@ -84,7 +97,7 @@ export default function StudentInsightsPage() {
   const trendData = analyses.map((a, idx) => ({
     session: `S${idx + 1}`,
     filename: a.filename,
-    focus: a.summary.mean_focus,
+    focus: Math.round(a.summary.mean_focus * 100),
     betaPct: +(a.summary.mean_beta * 100).toFixed(1),
     alphaPct: +(a.summary.mean_alpha * 100).toFixed(1),
     thetaPct: +(a.summary.mean_theta * 100).toFixed(1),
@@ -94,13 +107,9 @@ export default function StudentInsightsPage() {
     <main className="mx-auto max-w-7xl space-y-5 p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold tracking-tight">
-            Student Session Insights
-          </h1>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Session history and longitudinal band-power trends. Indicators are
-            experimental observations—not medical or diagnostic assessments.
-            Simulated participants are synthetic test streams, not real people.
+          <h1 className="text-2xl font-bold tracking-tight">Student Insights</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Look back over past sessions and keep track of your personal development.
           </p>
         </div>
         <Link href="/">
@@ -110,23 +119,17 @@ export default function StudentInsightsPage() {
         </Link>
       </div>
 
-      {/* Active Virtual Participants (when Simulated Classroom is running) */}
+      <CareerCard career={career} />
+
       {simStatus && simStatus.participants.length > 0 && (
-        <Card className="border-purple-500/30 bg-purple-500/5">
+        <Card>
           <CardHeader className="pb-2 flex flex-row flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <CardTitle className="text-sm font-medium">
-                Active Virtual Participants (Simulated Demo)
-              </CardTitle>
-              <Badge
-                variant="outline"
-                className="border-purple-500/40 bg-purple-500/10 text-purple-400 font-mono text-[11px]"
-              >
-                SIMULATED · SYNTHETIC
-              </Badge>
+              <CardTitle className="text-sm font-medium">Students in the current session</CardTitle>
+              <DataOriginBadge isSimulated />
             </div>
-            <span className="text-[11px] font-mono text-muted-foreground">
-              Save a virtual participant&apos;s buffer to inspect its session summary below
+            <span className="text-xs text-muted-foreground">
+              Save a student&apos;s session to review it below
             </span>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2">
@@ -137,13 +140,11 @@ export default function StudentInsightsPage() {
                 variant="outline"
                 disabled={savingSimId === p.device_id}
                 onClick={() => handleSaveVirtualParticipant(p.device_id)}
-                className="font-mono text-xs"
+                className="text-xs"
               >
                 {savingSimId === p.device_id
                   ? `Saving ${p.participant_id}...`
-                  : `Snapshot ${p.participant_id} (${
-                      p.focus_score !== null ? p.focus_score.toFixed(2) : "—"
-                    })`}
+                  : `Save ${p.participant_id}`}
               </Button>
             ))}
           </CardContent>
@@ -156,13 +157,19 @@ export default function StudentInsightsPage() {
             Loading session history...
           </CardContent>
         </Card>
+      ) : loadError ? (
+        <Card>
+          <CardContent className="py-10 text-center space-y-3">
+            <p className="text-sm text-destructive">{loadError}</p>
+            <Button size="sm" variant="outline" onClick={loadData}>Try again</Button>
+          </CardContent>
+        </Card>
       ) : recordings.length === 0 ? (
         <Card>
           <CardContent className="py-10 text-center space-y-3">
-            <p className="text-xs text-muted-foreground">
-              No saved sessions found yet. Start the Simulated Classroom in Live
-              Monitoring or Teacher View and save a snapshot, or record a live
-              ESP32 session.
+            <p className="text-sm text-muted-foreground">
+              No saved sessions yet. Run a classroom session and press “Save to
+              library”, or record with a NeuroBand headband.
             </p>
             <Link href="/">
               <Button size="sm">Go to Live Monitoring</Button>
@@ -175,7 +182,7 @@ export default function StudentInsightsPage() {
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium">
-                Longitudinal Experimental Focus Index Across Sessions
+                Focus Trend across sessions
               </CardTitle>
             </CardHeader>
             <CardContent className="h-[230px]">
@@ -187,13 +194,14 @@ export default function StudentInsightsPage() {
                     opacity={0.08}
                   />
                   <XAxis dataKey="session" tick={{ fontSize: 11 }} />
-                  <YAxis domain={[0, 1]} tick={{ fontSize: 11 }} />
+                  <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} unit="%" />
                   <Tooltip />
                   <Bar
                     dataKey="focus"
                     fill="#818cf8"
                     radius={[6, 6, 0, 0]}
-                    name="Mean Focus Index"
+                    name="Average focus"
+                    unit="%"
                   />
                 </BarChart>
               </ResponsiveContainer>
@@ -205,7 +213,7 @@ export default function StudentInsightsPage() {
             <Card className="lg:col-span-4">
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm font-medium">
-                  Session History ({analyses.length})
+                  Session history ({analyses.length})
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-2 max-h-[420px] overflow-y-auto">
@@ -220,15 +228,17 @@ export default function StudentInsightsPage() {
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="truncate text-xs font-mono font-semibold">
-                        {a.filename}
+                      <span className="truncate text-sm font-medium">
+                        {(a.provenance?.participant_id as string | undefined) ??
+                          (a.provenance?.created_at
+                            ? new Date(a.provenance.created_at as string).toLocaleString()
+                            : a.filename)}
                       </span>
                       <DataOriginBadge kind={a.kind} />
                     </div>
-                    <div className="mt-1 flex gap-3 text-[11px] font-mono text-muted-foreground">
+                    <div className="mt-1 flex gap-3 text-xs text-muted-foreground">
                       <span>{a.duration_sec}s</span>
-                      <span>Focus {a.summary.mean_focus.toFixed(2)}</span>
-                      <span>Clean {a.summary.clean_windows}w</span>
+                      <span>Avg focus {Math.round(a.summary.mean_focus * 100)}%</span>
                     </div>
                   </button>
                 ))}
@@ -239,29 +249,29 @@ export default function StudentInsightsPage() {
               <CardHeader className="pb-2 flex flex-row flex-wrap items-center justify-between gap-2">
                 <CardTitle className="text-sm font-medium">
                   {selected
-                    ? `Session Summary: ${selected.filename}`
+                    ? "Session summary"
                     : "Select a session"}
                 </CardTitle>
                 {selected && <DataOriginBadge kind={selected.kind} />}
               </CardHeader>
               {selected && (
                 <CardContent className="space-y-4">
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 text-xs font-mono">
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 text-sm">
                     <div>
-                      <span className="text-muted-foreground">Duration: </span>
+                      <div className="text-xs text-muted-foreground">Duration</div>
                       {selected.duration_sec}s
                     </div>
                     <div>
-                      <span className="text-muted-foreground">Mean Focus: </span>
-                      {selected.summary.mean_focus.toFixed(3)}
+                      <div className="text-xs text-muted-foreground">Average focus</div>
+                      {Math.round(selected.summary.mean_focus * 100)}%
                     </div>
                     <div>
-                      <span className="text-muted-foreground">Alpha / Beta: </span>
-                      {(selected.summary.mean_alpha * 100).toFixed(1)}% /{" "}
-                      {(selected.summary.mean_beta * 100).toFixed(1)}%
+                      <div className="text-xs text-muted-foreground">Alpha / Beta share</div>
+                      {(selected.summary.mean_alpha * 100).toFixed(0)}% /{" "}
+                      {(selected.summary.mean_beta * 100).toFixed(0)}%
                     </div>
                     <div>
-                      <span className="text-muted-foreground">Artifact Rate: </span>
+                      <div className="text-xs text-muted-foreground">Noisy moments</div>
                       {selected.summary.total_windows > 0
                         ? `${(
                             (selected.summary.artifact_windows /
@@ -275,27 +285,25 @@ export default function StudentInsightsPage() {
                   <WaveformCanvas
                     samples={selected.waveform.map((p) => p.v)}
                     height={160}
-                    label={
-                      selected.is_simulated
-                        ? "Simulated Session Waveform (Synthetic)"
-                        : "Recorded Session Waveform"
-                    }
+                    label="Session brainwaves"
                   />
 
-                  <div className="rounded-md border border-border bg-muted/30 p-3 text-xs text-muted-foreground space-y-1">
-                    <div className="font-semibold text-foreground">
-                      Research Observations{" "}
-                      {selected.is_simulated ? "(Simulated Dataset)" : ""}
-                    </div>
+                  <div className="rounded-md border border-border bg-muted/30 p-3 text-sm text-muted-foreground space-y-1">
+                    <div className="font-medium text-foreground">Observations</div>
                     <p>
-                      Relative beta power averaged{" "}
-                      {(selected.summary.mean_beta * 100).toFixed(1)}% and
-                      alpha power averaged{" "}
-                      {(selected.summary.mean_alpha * 100).toFixed(1)}% across{" "}
-                      {selected.summary.clean_windows} clean 2-second windows.{" "}
-                      {selected.is_simulated
-                        ? "This dataset was generated synthetically for demonstration/testing and does not represent a human participant."
-                        : `Artifact-flagged windows (${selected.summary.artifact_windows}) typically reflect movement, blinks, or electrode contact changes.`}
+                      Beta activity (often linked with active thinking) made up{" "}
+                      {(selected.summary.mean_beta * 100).toFixed(0)}% of brainwave
+                      activity, and alpha (often linked with calm rest){" "}
+                      {(selected.summary.mean_alpha * 100).toFixed(0)}%, across{" "}
+                      {selected.summary.clean_windows} clean 2-second windows.
+                      {selected.summary.artifact_windows > 0 &&
+                        ` ${selected.summary.artifact_windows} noisy windows were skipped; these usually come from movement, blinking or a loose headband.`}
+                    </p>
+                    <p className="text-xs">
+                      These are observations about one session, not a measure of ability.{" "}
+                      <Link href="/research" className="text-primary hover:underline">
+                        Full analysis in Research Lab →
+                      </Link>
                     </p>
                   </div>
                 </CardContent>
@@ -305,5 +313,39 @@ export default function StudentInsightsPage() {
         </>
       )}
     </main>
+  );
+}
+
+function CareerCard({ career }: { career: CareerState | null }) {
+  const domain = CAREER_DOMAINS.find((d) => d.id === career?.selectedDomain);
+  const prog = domain ? roadmapProgress(domain, career?.progress[domain.id]) : null;
+  return (
+    <Card>
+      <CardHeader className="pb-2 flex flex-row flex-wrap items-center justify-between gap-2">
+        <CardTitle className="text-sm font-medium">My development</CardTitle>
+        <Link href="/career-guidance" className="text-xs text-primary hover:underline">
+          Career Guidance →
+        </Link>
+      </CardHeader>
+      <CardContent className="text-sm">
+        {domain && prog ? (
+          <div className="space-y-1.5">
+            <div className="flex justify-between">
+              <span>Roadmap: {domain.name}</span>
+              <span className="tabular-nums text-muted-foreground">
+                {prog.completed}/{prog.total} steps · {prog.pct}%
+              </span>
+            </div>
+            <Progress value={prog.pct} />
+          </div>
+        ) : (
+          <p className="text-muted-foreground">
+            {career && profileFilled(career.profile)
+              ? "You have a career profile. Pick a career area to start a roadmap."
+              : "Explore careers that match your interests and skills, then track your progress here."}
+          </p>
+        )}
+      </CardContent>
+    </Card>
   );
 }

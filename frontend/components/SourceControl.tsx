@@ -14,9 +14,7 @@ interface Props {
 export default function SourceControl({ current, onChange }: Props) {
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span className="text-xs font-mono text-muted-foreground mr-1">
-        Acquisition Source:
-      </span>
+      <span className="text-xs text-muted-foreground mr-1">Source:</span>
       <Button
         size="sm"
         variant={current.mode === "simulated" ? "default" : "outline"}
@@ -30,7 +28,7 @@ export default function SourceControl({ current, onChange }: Props) {
           })
         }
       >
-        Simulated Classroom
+        Practice Classroom
       </Button>
       <Button
         size="sm"
@@ -43,7 +41,7 @@ export default function SourceControl({ current, onChange }: Props) {
           })
         }
       >
-        Live ESP32
+        NeuroBand Device
       </Button>
     </div>
   );

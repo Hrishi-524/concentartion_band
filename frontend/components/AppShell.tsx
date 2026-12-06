@@ -10,6 +10,7 @@ import {
   IconUser,
   IconSun,
   IconMoon,
+  IconCompass,
 } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -17,8 +18,9 @@ import { Button } from "@/components/ui/button";
 const NAV_ITEMS = [
   { href: "/", label: "Live Monitoring", icon: IconActivity },
   { href: "/research", label: "Research Lab", icon: IconFlask },
-  { href: "/teacher", label: "Teacher View", icon: IconUsers },
+  { href: "/teacher", label: "Classroom", icon: IconUsers },
   { href: "/student", label: "Student Insights", icon: IconUser },
+  { href: "/career-guidance", label: "Career Guidance", icon: IconCompass },
 ];
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
@@ -37,7 +39,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               <div className="leading-none">
                 <span className="text-sm font-semibold tracking-tight">NeuroBand</span>
                 <span className="ml-2 hidden sm:inline-block text-[11px] font-mono uppercase tracking-wider text-muted-foreground">
-                  EEG Research Platform
+                  Learning &amp; EEG Research
                 </span>
               </div>
             </Link>
@@ -50,6 +52,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                   <Link
                     key={href}
                     href={href}
+                    title={label}
+                    aria-label={label}
+                    aria-current={active ? "page" : undefined}
                     className={cn(
                       "flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
                       active
@@ -58,7 +63,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                     )}
                   >
                     <Icon className="h-3.5 w-3.5" />
-                    <span className="hidden md:inline">{label}</span>
+                    <span className="hidden lg:inline">{label}</span>
                   </Link>
                 );
               })}
@@ -66,9 +71,6 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="hidden lg:inline-block text-[11px] font-mono text-muted-foreground">
-              250 Hz · 12-bit ADC
-            </span>
             <Button
               variant="ghost"
               size="sm"

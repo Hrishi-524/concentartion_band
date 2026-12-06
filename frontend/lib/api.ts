@@ -28,29 +28,45 @@ export const WS_BASE = API_BASE.replace(/^http/, "ws");
 // REST helpers
 // ---------------------------------------------------------------------------
 
-/** POST JSON to `<API_BASE><path>` and return the parsed response. */
-export async function postJSON<T = unknown>(
-  path: string,
-  body: unknown,
-): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
+/**
+ * fetch + JSON with readable errors: a network failure (backend down, CORS)
+ * says so with the URL, and an HTTP error carries FastAPI's `detail`.
+ */
+async function requestJSON<T>(path: string, init?: RequestInit): Promise<T> {
+  const method = init?.method ?? "GET";
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, init);
+  } catch {
+    throw new Error(
+      `Cannot reach the NeuroBand backend at ${API_BASE}. Check that it is running.`,
+    );
+  }
   if (!res.ok) {
-    throw new Error(`POST ${path} failed: ${res.status} ${res.statusText}`);
+    let detail = res.statusText;
+    try {
+      const body = await res.json();
+      if (typeof body?.detail === "string") detail = body.detail;
+    } catch {
+      // non-JSON error body; keep statusText
+    }
+    throw new Error(`${method} ${path} failed (${res.status}): ${detail}`);
   }
   return res.json() as Promise<T>;
 }
 
+/** POST JSON to `<API_BASE><path>` and return the parsed response. */
+export function postJSON<T = unknown>(path: string, body: unknown): Promise<T> {
+  return requestJSON<T>(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
 /** GET from `<API_BASE><path>` and return the parsed JSON. */
-export async function getJSON<T = unknown>(path: string): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`);
-  if (!res.ok) {
-    throw new Error(`GET ${path} failed: ${res.status} ${res.statusText}`);
-  }
-  return res.json() as Promise<T>;
+export function getJSON<T = unknown>(path: string): Promise<T> {
+  return requestJSON<T>(path);
 }
 
 // ---------------------------------------------------------------------------
