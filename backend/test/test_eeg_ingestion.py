@@ -753,3 +753,50 @@ def test_simulated_classroom_lifecycle_and_cleanup(client):
     stop_resp = client.post("/api/sim/classroom/stop").json()
     assert stop_resp["state"] == "idle"
     assert client.get("/devices").json()["devices"] == []
+
+
+# ---------------------------------------------------------------------------
+# 14. Recording library endpoint (regression: "Failed to fetch")
+# ---------------------------------------------------------------------------
+
+
+def test_api_recordings_endpoint_unpatched_returns_list(client):
+    """The /recordings route handler once shadowed core.research.list_recordings,
+    so /api/recordings returned a coroutine -> HTTP 500 without CORS headers."""
+    import core.research as research_mod
+    import api.main as main_mod
+
+    assert main_mod.list_recordings is research_mod.list_recordings
+    resp = client.get("/api/recordings", headers={"Origin": "http://localhost:3000"})
+    assert resp.status_code == 200
+    assert resp.headers["access-control-allow-origin"] == "http://localhost:3000"
+    assert isinstance(resp.json()["recordings"], list)
+
+
+def test_library_lists_generated_sim_and_real_with_provenance(client, tmp_path: Path, monkeypatch):
+    import core.research as research_mod
+    import api.main as main_mod
+
+    rec_dir = tmp_path / "lib"
+    rec_dir.mkdir()
+    monkeypatch.setattr(main_mod, "list_recordings", lambda: research_mod.list_recordings(str(rec_dir)))
+    monkeypatch.setattr(main_mod, "generate_synthetic_eeg", lambda b: research_mod.generate_synthetic_eeg(b, str(rec_dir)))
+    default_recorder.output_dir = str(rec_dir)
+    sim_engine._recorder_dir = str(rec_dir)
+
+    gen = client.post("/api/synthetic/generate", json={"duration_sec": 2.0}).json()["filename"]
+
+    client.post("/api/sim/classroom/start", json={"student_count": 2, "seed": 1})
+    time.sleep(0.3)
+    sim_files = [f["filename"] for f in client.post("/api/sim/classroom/save", json={}).json()["files"]]
+    client.post("/api/sim/classroom/stop")
+
+    client.post("/eeg", json={"device_id": "neuroband_live", "sequence": 0, "sample_rate": 250,
+                              "samples": [2048, 2050, 2052], "source_type": "real"})
+    real = client.post("/recordings/neuroband_live/stop").json()["filename"]
+
+    recs = {r["filename"]: r for r in client.get("/api/recordings").json()["recordings"]}
+    assert set(recs) == {gen, real, *sim_files}
+    assert recs[gen]["kind"] == "generated_synthetic" and recs[gen]["is_simulated"] is True
+    assert all(recs[f]["kind"] == "generated_synthetic" for f in sim_files)
+    assert recs[real]["kind"] == "recorded" and recs[real]["is_simulated"] is False

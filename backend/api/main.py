@@ -55,7 +55,7 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
+    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -382,7 +382,7 @@ async def list_devices():
 
 
 @app.get("/recordings")
-async def list_recordings():
+async def list_active_recordings():  # must not shadow core.research.list_recordings
     return {"recordings": default_recorder.status()}
 
 

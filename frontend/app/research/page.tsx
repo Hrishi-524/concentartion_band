@@ -38,6 +38,7 @@ export default function ResearchPage() {
   const [compareAnalysis, setCompareAnalysis] =
     useState<RecordingAnalysis | null>(null);
   const [loadingAnalysis, setLoadingAnalysis] = useState(false);
+  const [analysisError, setAnalysisError] = useState<string | null>(null);
 
   const [activeTab, setActiveTab] = useState<LabTab>("inspect");
   const [simStatus, setSimStatus] = useState<ClassroomSimStatus | null>(null);
@@ -89,6 +90,7 @@ export default function ResearchPage() {
     preview: { t: number; v: number }[];
   } | null>(null);
   const [generatingSynth, setGeneratingSynth] = useState(false);
+  const [synthError, setSynthError] = useState<string | null>(null);
 
   const fetchRecordings = useCallback(async () => {
     setLoadingList(true);
@@ -101,9 +103,14 @@ export default function ResearchPage() {
       setSimStatus(simRes);
       const list = res.recordings ?? [];
       setRecordings(list);
-      if (list.length > 0 && !selectedFile) {
-        setSelectedFile(list[0].filename);
-      }
+      // Deep link (?file=) from Live Monitoring / Classroom, else keep selection, else newest.
+      const wanted = new URLSearchParams(window.location.search).get("file");
+      setSelectedFile((prev) => {
+        const names = new Set(list.map((r) => r.filename));
+        if (prev && names.has(prev)) return prev;
+        if (wanted && names.has(wanted)) return wanted;
+        return list[0]?.filename ?? null;
+      });
     } catch (err) {
       setListError(
         err instanceof Error ? err.message : "Failed to load recordings"
@@ -111,7 +118,7 @@ export default function ResearchPage() {
     } finally {
       setLoadingList(false);
     }
-  }, [selectedFile]);
+  }, []);
 
   const handleSaveSimSnapshots = async (deviceId?: string) => {
     setSavingSim(true);
@@ -134,14 +141,18 @@ export default function ResearchPage() {
     }
     let cancelled = false;
     setLoadingAnalysis(true);
+    setAnalysisError(null);
     getJSON<RecordingAnalysis>(
       `${ENDPOINTS.RECORDINGS}/${encodeURIComponent(selectedFile)}`
     )
       .then((res) => {
         if (!cancelled) setAnalysis(res);
       })
-      .catch(() => {
-        if (!cancelled) setAnalysis(null);
+      .catch((err) => {
+        if (!cancelled) {
+          setAnalysis(null);
+          setAnalysisError(err instanceof Error ? err.message : "Analysis failed");
+        }
       })
       .finally(() => {
         if (!cancelled) setLoadingAnalysis(false);
@@ -261,6 +272,7 @@ export default function ResearchPage() {
 
   const handleGenerateSynth = async () => {
     setGeneratingSynth(true);
+    setSynthError(null);
     try {
       const res = await postJSON<{
         filename: string | null;
@@ -269,6 +281,8 @@ export default function ResearchPage() {
       }>(ENDPOINTS.SYNTHETIC_GENERATE, synthParams);
       setSynthResult(res);
       await fetchRecordings();
+    } catch (err) {
+      setSynthError(err instanceof Error ? err.message : "Generation failed");
     } finally {
       setGeneratingSynth(false);
     }
@@ -280,16 +294,14 @@ export default function ResearchPage() {
     <main className="mx-auto max-w-7xl space-y-5 p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold tracking-tight">
-            Research &amp; Signal Analysis Lab
-          </h1>
+          <h1 className="text-2xl font-bold tracking-tight">Research Lab</h1>
           <p className="text-xs text-muted-foreground">
             Inspect recorded EEG sessions, replay through the processing
             pipeline, or generate provenance-tracked synthetic datasets.
           </p>
         </div>
-        <Button size="sm" variant="outline" onClick={fetchRecordings}>
-          Refresh Library
+        <Button size="sm" variant="outline" onClick={fetchRecordings} disabled={loadingList}>
+          {loadingList ? "Refreshing…" : "Refresh Library"}
         </Button>
       </div>
 
@@ -299,8 +311,7 @@ export default function ResearchPage() {
             <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
               <DataOriginBadge kind="generated_synthetic" />
               <span>
-                Simulated Classroom {simStatus.state.toUpperCase()} (
-                {simStatus.participants.length} virtual devices)
+                Classroom session {simStatus.state} ({simStatus.participants.length} students)
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -310,7 +321,7 @@ export default function ResearchPage() {
                 disabled={savingSim}
                 onClick={() => handleSaveSimSnapshots()}
               >
-                {savingSim ? "Saving..." : "Save All Virtual Sessions to Library"}
+                {savingSim ? "Saving..." : "Save all students to library"}
               </Button>
             </div>
           </CardContent>
@@ -326,17 +337,22 @@ export default function ResearchPage() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 max-h-[680px] overflow-y-auto">
-            {loadingList ? (
+            {loadingList && recordings.length === 0 ? (
               <p className="text-xs text-muted-foreground">
                 Loading recordings...
               </p>
             ) : listError ? (
-              <p className="text-xs text-destructive">{listError}</p>
+              <div className="space-y-2 rounded-md border border-destructive/40 p-3 text-xs">
+                <p className="text-destructive">{listError}</p>
+                <Button size="sm" variant="outline" onClick={fetchRecordings}>
+                  Try again
+                </Button>
+              </div>
             ) : recordings.length === 0 ? (
               <div className="rounded-md border border-dashed border-border p-4 text-xs text-muted-foreground">
-                No CSV recordings found in <code>backend/recorder/</code>.
-                Connect your ESP32 in live mode or generate a synthetic dataset
-                in the Synthetic tab.
+                No recordings yet (<code>backend/recorder/</code> has no CSV files).
+                Record with a NeuroBand device, save a classroom session, or
+                generate one in the Practice Session tab.
               </div>
             ) : (
               recordings.map((rec) => {
@@ -378,7 +394,7 @@ export default function ResearchPage() {
                 ["inspect", "Inspect & Compare"],
                 ["replay", "Recording Replay"],
                 ["derive", "Derived Synthetic"],
-                ["synthetic", "Software Synthetic"],
+                ["synthetic", "Practice Session"],
               ] as [LabTab, string][]
             ).map(([tab, label]) => (
               <Button
@@ -406,6 +422,12 @@ export default function ResearchPage() {
                 <Card>
                   <CardContent className="py-8 text-center text-xs text-muted-foreground">
                     Analyzing {selectedFile}...
+                  </CardContent>
+                </Card>
+              ) : analysisError ? (
+                <Card>
+                  <CardContent className="py-8 text-center text-xs text-destructive">
+                    {analysisError}
                   </CardContent>
                 </Card>
               ) : analysis ? (
@@ -740,13 +762,14 @@ export default function ResearchPage() {
               <CardHeader className="pb-2">
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-sm font-medium">
-                    Software-Generated Synthetic EEG
+                    Practice Session Generator
                   </CardTitle>
                   <DataOriginBadge kind="generated_synthetic" />
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Generates synthetic multi-band waveforms on the backend for
-                  pipeline testing. Clearly labelled as software-generated.
+                  Generates a software-synthesised multi-band waveform (θ 6 Hz, α 10 Hz,
+                  β 20 Hz + noise) for demos and pipeline testing. Saved with
+                  provenance metadata marking it as generated, not biological EEG.
                 </p>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -788,6 +811,8 @@ export default function ResearchPage() {
                     ? "Generating..."
                     : "Generate & Save Synthetic Dataset"}
                 </Button>
+
+                {synthError && <p className="text-xs text-destructive">{synthError}</p>}
 
                 {synthResult && (
                   <div className="space-y-3 border-t border-border pt-3">

@@ -17,7 +17,6 @@ import type { ClassroomSimStatus, RecordingSummary } from "@/types/eeg";
 import ClassroomSimPanel from "@/components/ClassroomSimPanel";
 import DataOriginBadge from "@/components/DataOriginBadge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 
 function scoreTier(score: number) {
@@ -27,7 +26,7 @@ function scoreTier(score: number) {
 }
 
 export default function TeacherDashboard() {
-  const { students, studentHistory, classHistory, insight, status } =
+  const { students, classHistory, insight, status } =
     useClassStream();
   const [recordings, setRecordings] = useState<RecordingSummary[]>([]);
   const [simStatus, setSimStatus] = useState<ClassroomSimStatus | null>(null);
@@ -52,153 +51,101 @@ export default function TeacherDashboard() {
   const selectedSimMeta = simStatus?.participants.find(
     (p) => p.device_id === selectedId
   );
+  const nameOf = (id: string) =>
+    simStatus?.participants.find((p) => p.device_id === id)?.participant_id ?? id;
+  // One source indicator per kind present, instead of a badge on every card.
+  const sources = [
+    ...new Map(
+      entries.map(([, d]) => [
+        d.is_simulated ? "sim" : d.is_replay ? "replay" : "real",
+        d,
+      ])
+    ).values(),
+  ];
+  const trend = classHistory.map((c) => ({ ...c, focusPct: Math.round(c.avgFocus * 100) }));
 
   return (
     <main className="mx-auto max-w-7xl space-y-5 p-4 sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-xl font-bold tracking-tight">
-              Teacher Classroom Overview
-            </h1>
-            <Badge variant="outline" className="font-mono text-[11px]">
-              WS: {status}
-            </Badge>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-2xl font-bold tracking-tight">Classroom</h1>
+            {sources.map((d) => (
+              <DataOriginBadge
+                key={String(d.is_simulated) + String(d.is_replay)}
+                sourceType={d.source_type}
+                isSimulated={d.is_simulated}
+                isReplay={d.is_replay}
+              />
+            ))}
+            <span
+              className={`h-2 w-2 rounded-full ${status === "connected" ? "bg-emerald-500" : "bg-red-500"}`}
+              title={`Live updates: ${status}`}
+              aria-label={`Live updates: ${status}`}
+            />
           </div>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Experimental EEG-derived engagement indicators across active
-            devices. These values are exploratory signal metrics, not measures
-            of intelligence, learning ability, or psychological state.
+          <p className="mt-1 text-sm text-muted-foreground">
+            See how the whole class is doing at a glance, then open any student for details.
           </p>
         </div>
-
-        <Link
-          href="/research"
-          className="text-xs font-mono text-primary hover:underline"
-        >
-          Open Recording Library →
+        <Link href="/research" className="text-sm text-primary hover:underline">
+          Session library →
         </Link>
       </div>
 
-      {/* Classroom Simulator Controls */}
       <ClassroomSimPanel onStatusChange={setSimStatus} />
 
-      {/* Classroom Summary Strip */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-lg border border-border/70 bg-card/60 px-3 py-2.5">
-          <div className="text-[11px] font-mono text-muted-foreground">
-            Active Streams
-          </div>
-          <div className="text-xl font-bold font-mono tabular-nums">
-            {entries.length}
-          </div>
-        </div>
-        <div className="rounded-lg border border-border/70 bg-card/60 px-3 py-2.5">
-          <div className="text-[11px] font-mono text-muted-foreground">
-            Mean Experimental Index
-          </div>
-          <div className="text-xl font-bold font-mono tabular-nums">
-            {entries.length > 0 ? classAvg.toFixed(3) : "—"}
-          </div>
-        </div>
-        <div className="rounded-lg border border-border/70 bg-card/60 px-3 py-2.5">
-          <div className="text-[11px] font-mono text-muted-foreground">
-            Sim Elapsed / Samples
-          </div>
-          <div className="text-sm font-bold font-mono tabular-nums mt-1">
-            {simStatus
-              ? `${simStatus.elapsed_sec}s · ${simStatus.total_samples_generated.toLocaleString()}`
-              : "0s · 0"}
-          </div>
-        </div>
-        <div className="rounded-lg border border-border/70 bg-card/60 px-3 py-2.5">
-          <div className="text-[11px] font-mono text-muted-foreground">
-            Classroom Signal Note
-          </div>
-          <div className="truncate text-xs font-medium mt-1">
-            {insight || "Waiting for stream data"}
-          </div>
-        </div>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat label="Students active" value={String(entries.length)} />
+        <Stat
+          label="Class focus"
+          value={entries.length > 0 ? `${scoreTier(classAvg).label} · ${Math.round(classAvg * 100)}%` : "—"}
+          color={entries.length > 0 ? scoreTier(classAvg).color : undefined}
+        />
+        <Stat label="Session time" value={simStatus && simStatus.state !== "idle" ? `${simStatus.elapsed_sec}s` : "—"} />
+        <Stat label="Classroom note" value={insight || "Waiting for data"} small />
       </div>
 
-      {/* Active Student / Device Sessions */}
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-medium">
-            Active Participants ({entries.length})
-          </CardTitle>
+          <CardTitle className="text-sm font-medium">Students ({entries.length})</CardTitle>
         </CardHeader>
         <CardContent>
           {entries.length === 0 ? (
-            <div className="rounded-md border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
-              No active participant streams. Click{" "}
-              <strong>Start Simulation</strong> above to launch a 5–30 student
-              simulated classroom, or connect a physical ESP32 device.
+            <div className="rounded-md border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+              No students connected yet. Press <strong>Start session</strong> above to run a
+              practice classroom, or switch on NeuroBand headbands.
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {entries.map(([id, data]) => {
                 const tier = scoreTier(data.focus_score);
-                const hist = studentHistory[id] ?? [];
-                const simMeta = simStatus?.participants.find(
-                  (p) => p.device_id === id
-                );
                 const isSelected = selectedId === id;
                 return (
                   <button
                     key={id}
-                    onClick={() => setSelectedId(id)}
-                    className={`text-left rounded-lg border p-3.5 space-y-2.5 transition-colors ${
+                    onClick={() => setSelectedId(isSelected ? null : id)}
+                    aria-pressed={isSelected}
+                    className={`text-left rounded-lg border p-3 space-y-2 transition-colors ${
                       isSelected
                         ? "border-primary bg-primary/10"
                         : "border-border/80 bg-card/50 hover:bg-muted/40"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <div>
-                        <div className="font-mono text-xs font-semibold">
-                          {simMeta ? simMeta.participant_id : id}
-                        </div>
-                        <div className="font-mono text-[10px] text-muted-foreground">
-                          {id}
-                        </div>
-                      </div>
-                      <DataOriginBadge
-                        sourceType={data.source_type}
-                        isSimulated={data.is_simulated}
-                        isReplay={data.is_replay}
-                      />
-                    </div>
-
-                    <div className="space-y-1">
-                      <div className="flex items-center justify-between text-xs font-mono">
-                        <span className="text-muted-foreground">Index</span>
-                        <span style={{ color: tier.color }}>
-                          {data.focus_score.toFixed(3)} ({tier.label})
+                      <span className="truncate text-sm font-medium">{nameOf(id)}</span>
+                      {data.artifact && (
+                        <span className="text-[11px] text-amber-400" title="Noisy signal, e.g. movement">
+                          Noisy signal
                         </span>
-                      </div>
-                      <Progress
-                        value={Math.min(100, data.focus_score * 100)}
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-3 gap-2 text-[11px] font-mono text-muted-foreground">
-                      <div>θ {(data.theta * 100).toFixed(0)}%</div>
-                      <div>α {(data.alpha * 100).toFixed(0)}%</div>
-                      <div>β {(data.beta * 100).toFixed(0)}%</div>
-                    </div>
-
-                    <div className="flex items-center justify-between text-[11px] font-mono text-muted-foreground">
-                      <span>
-                        {simMeta
-                          ? `${simMeta.samples_generated.toLocaleString()} smp`
-                          : `${hist.length} updates`}
-                      </span>
-                      {data.artifact ? (
-                        <span className="text-destructive">Artifact</span>
-                      ) : (
-                        <span className="text-emerald-400">Clean</span>
                       )}
+                    </div>
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-muted-foreground">Focus</span>
+                        <span style={{ color: tier.color }}>{tier.label}</span>
+                      </div>
+                      <Progress value={Math.min(100, data.focus_score * 100)} />
                     </div>
                   </button>
                 );
@@ -208,14 +155,11 @@ export default function TeacherDashboard() {
         </CardContent>
       </Card>
 
-      {/* Selected Participant Detail */}
       {selectedId && selectedData && (
         <Card className="border-primary/40">
           <CardHeader className="pb-2 flex flex-row flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <CardTitle className="text-sm font-mono">
-                Participant Detail: {selectedSimMeta?.participant_id ?? selectedId}
-              </CardTitle>
+              <CardTitle className="text-sm">{nameOf(selectedId)}</CardTitle>
               <DataOriginBadge
                 sourceType={selectedData.source_type}
                 isSimulated={selectedData.is_simulated}
@@ -223,90 +167,69 @@ export default function TeacherDashboard() {
               />
             </div>
             <Link
-              href={`/?source=${
-                selectedData.is_simulated ? "simulated" : "esp32"
-              }&device_id=${encodeURIComponent(selectedId)}`}
-              className="text-xs font-mono text-primary hover:underline"
+              href={`/?source=${selectedData.is_simulated ? "simulated" : "esp32"}&device_id=${encodeURIComponent(selectedId)}`}
+              className="text-xs text-primary hover:underline"
             >
-              Inspect Live Waveform →
+              Watch live →
             </Link>
           </CardHeader>
-          <CardContent className="grid grid-cols-2 gap-3 sm:grid-cols-5 text-xs font-mono">
-            <div>
-              <span className="text-muted-foreground">Device: </span>
-              {selectedId}
+          <CardContent className="space-y-3 text-sm">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <div>
+                <div className="text-xs text-muted-foreground">Focus trend</div>
+                {scoreTier(selectedData.focus_score).label} · {Math.round(selectedData.focus_score * 100)}%
+              </div>
+              <div>
+                <div className="text-xs text-muted-foreground">Signal</div>
+                {selectedData.artifact ? "Noisy" : "Stable"}
+              </div>
+              <div>
+                <div className="text-xs text-muted-foreground">Brainwave mix (θ / α / β)</div>
+                {Math.round(selectedData.theta * 100)}% / {Math.round(selectedData.alpha * 100)}% /{" "}
+                {Math.round(selectedData.beta * 100)}%
+              </div>
             </div>
-            <div>
-              <span className="text-muted-foreground">Focus Index: </span>
-              {selectedData.focus_score.toFixed(3)}
-            </div>
-            <div>
-              <span className="text-muted-foreground">Engage α/θ: </span>
-              {selectedData.ratio_engage.toFixed(3)}
-            </div>
-            <div>
-              <span className="text-muted-foreground">Samples: </span>
-              {selectedSimMeta
-                ? selectedSimMeta.samples_generated.toLocaleString()
-                : "live"}
-            </div>
-            <div>
-              <span className="text-muted-foreground">Signal Std: </span>
-              {selectedData.signal_std.toFixed(2)}
-            </div>
+            <details className="text-xs">
+              <summary className="cursor-pointer select-none text-muted-foreground">Technical details</summary>
+              <div className="mt-2 grid grid-cols-2 gap-2 font-mono sm:grid-cols-4">
+                <div><span className="text-muted-foreground">Device: </span>{selectedId}</div>
+                <div><span className="text-muted-foreground">Focus index: </span>{selectedData.focus_score.toFixed(3)}</div>
+                <div><span className="text-muted-foreground">α/θ: </span>{selectedData.ratio_engage.toFixed(3)}</div>
+                <div><span className="text-muted-foreground">Signal std: </span>{selectedData.signal_std.toFixed(2)}</div>
+                {selectedSimMeta && (
+                  <div><span className="text-muted-foreground">Samples: </span>{selectedSimMeta.samples_generated.toLocaleString()}</div>
+                )}
+              </div>
+            </details>
           </CardContent>
         </Card>
       )}
 
-      {/* Class Engagement-Related Trend */}
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-medium">
-            Aggregate Experimental Trend (Recent ~30 s)
-          </CardTitle>
+          <CardTitle className="text-sm font-medium">Classroom Trends</CardTitle>
         </CardHeader>
         <CardContent className="h-[240px]">
-          {classHistory.length === 0 ? (
-            <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
-              Waiting for classroom snapshots...
+          {trend.length === 0 ? (
+            <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+              The class focus trend appears here once a session is running.
             </div>
           ) : (
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={classHistory}>
-                <CartesianGrid
-                  strokeDasharray="3 3"
-                  stroke="currentColor"
-                  opacity={0.08}
-                />
+              <LineChart data={trend}>
+                <CartesianGrid strokeDasharray="3 3" stroke="currentColor" opacity={0.08} />
                 <XAxis dataKey="ts" tick={{ fontSize: 11 }} />
-                <YAxis domain={[0, 1]} tick={{ fontSize: 11 }} />
+                <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} unit="%" />
                 <Tooltip />
                 <Line
                   type="monotone"
-                  dataKey="avgFocus"
+                  dataKey="focusPct"
                   stroke="#818cf8"
                   strokeWidth={2}
                   dot={false}
                   isAnimationActive={false}
-                  name="Mean Focus Index"
-                />
-                <Line
-                  type="monotone"
-                  dataKey="avgBeta"
-                  stroke="#22c55e"
-                  strokeWidth={1.2}
-                  dot={false}
-                  isAnimationActive={false}
-                  name="Mean Beta"
-                />
-                <Line
-                  type="monotone"
-                  dataKey="avgAlpha"
-                  stroke="#38bdf8"
-                  strokeWidth={1.2}
-                  dot={false}
-                  isAnimationActive={false}
-                  name="Mean Alpha"
+                  name="Class focus"
+                  unit="%"
                 />
               </LineChart>
             </ResponsiveContainer>
@@ -314,45 +237,51 @@ export default function TeacherDashboard() {
         </CardContent>
       </Card>
 
-      {/* Historical Session Archive */}
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-medium">
-            Saved Session Archive ({recordings.length})
-          </CardTitle>
+          <CardTitle className="text-sm font-medium">Saved sessions ({recordings.length})</CardTitle>
         </CardHeader>
         <CardContent>
           {recordings.length === 0 ? (
-            <p className="text-xs text-muted-foreground">
-              No saved recordings available in the archive.
+            <p className="text-sm text-muted-foreground">
+              No saved sessions yet. Use <strong>Save to library</strong> during a session.
             </p>
           ) : (
-            <div className="divide-y divide-border/70 text-xs font-mono">
+            <ul className="divide-y divide-border/70 text-sm">
               {recordings.slice(0, 8).map((rec) => (
-                <div
-                  key={rec.filename}
-                  className="flex flex-wrap items-center justify-between gap-2 py-2"
-                >
-                  <div className="flex items-center gap-2">
-                    <span>{rec.filename}</span>
+                <li key={rec.filename} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                  <span className="flex items-center gap-2">
+                    {rec.participant_id}
                     <DataOriginBadge kind={rec.kind} />
-                  </div>
-                  <div className="flex items-center gap-4 text-muted-foreground">
-                    <span>{rec.participant_id}</span>
+                  </span>
+                  <span className="flex items-center gap-4 text-xs text-muted-foreground">
+                    <span>{new Date(rec.created_at).toLocaleString()}</span>
                     <span>{rec.duration_sec}s</span>
-                    <Link
-                      href="/research"
-                      className="text-primary hover:underline"
-                    >
-                      Inspect
+                    <Link href={`/research?file=${encodeURIComponent(rec.filename)}`} className="text-primary hover:underline">
+                      Review
                     </Link>
-                  </div>
-                </div>
+                  </span>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
         </CardContent>
       </Card>
     </main>
+  );
+}
+
+function Stat({ label, value, color, small }: { label: string; value: string; color?: string; small?: boolean }) {
+  return (
+    <div className="rounded-lg border border-border/70 bg-card/60 px-3 py-2.5">
+      <div className="text-xs text-muted-foreground">{label}</div>
+      <div
+        className={small ? "mt-1 truncate text-sm font-medium" : "text-xl font-semibold tabular-nums"}
+        style={color ? { color } : undefined}
+        title={small ? value : undefined}
+      >
+        {value}
+      </div>
+    </div>
   );
 }

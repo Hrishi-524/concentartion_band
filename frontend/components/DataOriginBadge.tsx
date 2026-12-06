@@ -9,43 +9,27 @@ interface Props {
   kind?: "recorded" | "derived_synthetic" | "generated_synthetic";
 }
 
-export default function DataOriginBadge({
-  sourceType,
-  isSimulated,
-  isReplay,
-  kind,
-}: Props) {
-  if (kind === "derived_synthetic") {
-    return (
-      <Badge variant="outline" className="border-amber-500/40 bg-amber-500/10 text-amber-400 font-mono text-[11px]">
-        Derived Synthetic
-      </Badge>
-    );
-  }
-  if (kind === "generated_synthetic" || isSimulated || sourceType === "synthetic") {
-    return (
-      <Badge variant="outline" className="border-purple-500/40 bg-purple-500/10 text-purple-400 font-mono text-[11px]">
-        Software Synthetic
-      </Badge>
-    );
-  }
-  if (isReplay || sourceType === "csv" || sourceType === "replay") {
-    return (
-      <Badge variant="outline" className="border-sky-500/40 bg-sky-500/10 text-sky-400 font-mono text-[11px]">
-        Recorded Replay
-      </Badge>
-    );
-  }
-  if (sourceType === "serial") {
-    return (
-      <Badge variant="outline" className="border-emerald-500/40 bg-emerald-500/10 text-emerald-400 font-mono text-[11px]">
-        Real · USB Serial
-      </Badge>
-    );
-  }
+/**
+ * Small source indicator. Plain-language label; the precise provenance
+ * classification is in the tooltip (and in Research Lab session details).
+ */
+export default function DataOriginBadge({ sourceType, isSimulated, isReplay, kind }: Props) {
+  const origin =
+    kind === "derived_synthetic"
+      ? { label: "Derived dataset", detail: "Synthetic dataset derived from a recording", tone: "border-amber-500/40 text-amber-400" }
+      : kind === "generated_synthetic" || isSimulated || sourceType === "synthetic"
+      ? { label: "Practice session", detail: "Software-generated synthetic signal, not biological EEG", tone: "border-purple-500/40 text-purple-400" }
+      : kind === "recorded"
+      ? { label: "Device recording", detail: "Real hardware EEG recorded from a NeuroBand device", tone: "border-emerald-500/40 text-emerald-400" }
+      : isReplay || sourceType === "csv" || sourceType === "replay"
+      ? { label: "Replay", detail: "Replay of a saved recording", tone: "border-sky-500/40 text-sky-400" }
+      : sourceType === "serial"
+      ? { label: "Live device", detail: "Real hardware EEG over USB serial", tone: "border-emerald-500/40 text-emerald-400" }
+      : { label: "Live device", detail: "Real hardware EEG (ESP32)", tone: "border-emerald-500/40 text-emerald-400" };
+
   return (
-    <Badge variant="outline" className="border-emerald-500/40 bg-emerald-500/10 text-emerald-400 font-mono text-[11px]">
-      Real Hardware EEG
+    <Badge variant="outline" title={origin.detail} className={`text-[11px] font-normal ${origin.tone}`}>
+      {origin.label}
     </Badge>
   );
 }
