@@ -16,6 +16,11 @@ class SlidingWindowBuffer:
         self._buf = deque(maxlen=window_size)
         self._step_counter = 0
 
+    def reset(self) -> None:
+        """Discard partial window state after a stream discontinuity or reboot."""
+        self._buf.clear()
+        self._step_counter = 0
+
     def push(self, value: float):
         """
         Push one sample. Returns a numpy window array if ready, else None.

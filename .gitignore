@@ -1,0 +1,11 @@
+# Secrets
+esp-sketch/secrets.h
+.env
+
+# OS / Python
+.DS_Store
+__pycache__/
+*.pyc
+backend/.venv/
+backend/logs/
+*.csv

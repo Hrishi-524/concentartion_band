@@ -85,4 +85,20 @@ export const ENDPOINTS = {
   WS_CLASS: "/ws/class",
   /** POST – push raw EEG value from device */
   POST_EEG: "/eeg",
+  /** GET – registered live devices & queue telemetry */
+  DEVICES: "/devices",
+  /** GET – active recording sessions */
+  ACTIVE_RECORDINGS: "/recordings",
+  /** GET – research recording library */
+  RECORDINGS: "/api/recordings",
+  /** POST – software-generated synthetic EEG */
+  SYNTHETIC_GENERATE: "/api/synthetic/generate",
+  /** Simulated Classroom Engine */
+  SIM_STATUS: "/api/sim/classroom",
+  SIM_START: "/api/sim/classroom/start",
+  SIM_PAUSE: "/api/sim/classroom/pause",
+  SIM_RESUME: "/api/sim/classroom/resume",
+  SIM_STOP: "/api/sim/classroom/stop",
+  SIM_RESTART: "/api/sim/classroom/restart",
+  SIM_SAVE: "/api/sim/classroom/save",
 } as const;

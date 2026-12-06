@@ -2,9 +2,12 @@ import { Geist, Geist_Mono, Inter } from "next/font/google"
 
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
+import AppShell from "@/components/AppShell"
 import { cn } from "@/lib/utils";
 
 export const metadata = {
+  title: "NeuroBand — EEG Research & Monitoring Platform",
+  description: "Real-time ESP32 EEG acquisition, recording replay, and research analysis platform",
   icons: {
     icon: [
       { url: "/favicon.ico" },
@@ -33,7 +36,9 @@ export default function RootLayout({
       className={cn("antialiased", fontMono.variable, "font-sans", inter.variable)}
     >
       <body>
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider>
+          <AppShell>{children}</AppShell>
+        </ThemeProvider>
       </body>
     </html>
   )

@@ -17,6 +17,9 @@ FEATURE_COLUMNS = [
     "variance",
     "signal_std",
     "focus_score",
+    "device_id",
+    "source_type",
+    "sequence",
 ]
 
 

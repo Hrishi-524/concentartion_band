@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 # import numpy as np
 # from config import FS, BANDS, ARTIFACT_AMP_THRESHOLD, ARTIFACT_STD_MAX, ARTIFACT_STD_MIN
 # import joblib

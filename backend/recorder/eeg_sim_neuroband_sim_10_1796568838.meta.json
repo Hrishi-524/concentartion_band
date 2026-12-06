@@ -1,0 +1,21 @@
+{
+  "generated_id": "sim_neuroband_sim_10_1796568838",
+  "kind": "generated_synthetic",
+  "classification": "software_generated_synthetic",
+  "device_id": "neuroband_sim_10",
+  "participant_id": "sim_participant_10",
+  "seed": 51,
+  "created_at": "2026-12-06T14:53:58.175541+00:00",
+  "sample_rate": 250,
+  "sample_count": 1350,
+  "parameters": {
+    "delta_amp": 5.06,
+    "theta_amp": 10.17,
+    "alpha_amp": 17.61,
+    "beta_amp": 15.85,
+    "gamma_amp": 5.47,
+    "noise_std": 3.3,
+    "drift_amp": 7.71
+  },
+  "disclaimer": "Simulated classroom synthetic waveform; not biological EEG."
+}
